@@ -85,7 +85,7 @@ namespace SchoolManagementASPBackend.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetStudents([FromQuery] StudentQueryParameters parameters)
+        public async Task<ActionResult<StudentPaginationResponse>> GetStudents([FromQuery] StudentQueryParameters parameters)
         {
             var studentPaginationResponse = await service.GetStudentsAsync(parameters, HttpContext.RequestAborted);
             return Ok(studentPaginationResponse);

@@ -96,10 +96,43 @@ namespace SchoolManagementASPBackend.Repositories
                     s.Score >= studentQueryParameters.MinScore.Value);
             }
 
+            if (!string.IsNullOrWhiteSpace(studentQueryParameters.SearchTerm))
+            {
+                string searchTerm = studentQueryParameters.SearchTerm.ToLower();
+                query = query.Where(s =>
+                    s.Name.ToLower().Contains(searchTerm) ||
+                    (s.Email != null && s.Email.ToLower().Contains(searchTerm)));
+            }
+
+
+            if (!string.IsNullOrWhiteSpace(studentQueryParameters.SortBy))
+            {
+                if (studentQueryParameters.SortBy.Equals("name", StringComparison.OrdinalIgnoreCase))
+                {
+                    query = studentQueryParameters.SortDescending
+                        ? query.OrderByDescending(s => s.Name).ThenBy(s => s.Id)
+                        : query.OrderBy(s => s.Name).ThenBy(s => s.Id);
+                }
+                else if (studentQueryParameters.SortBy.Equals("score", StringComparison.OrdinalIgnoreCase))
+                {
+                    query = studentQueryParameters.SortDescending
+                        ? query.OrderByDescending(s => s.Score).ThenBy(s => s.Id)
+                        : query.OrderBy(s => s.Score).ThenBy(s => s.Id);
+                }
+                else
+                {
+                    query = query.OrderBy(s => s.Id);
+                }
+
+            }
+            else
+            {
+                query = query.OrderBy(s => s.Id);
+            }
+
             int totalCount = await query.CountAsync(cancellationToken);
 
             var students = await query
-                .OrderBy(s => s.Id)
                 .Skip((studentQueryParameters.Page - 1) * studentQueryParameters.PageSize)
                 .Take(studentQueryParameters.PageSize)
                 .ToListAsync(cancellationToken);

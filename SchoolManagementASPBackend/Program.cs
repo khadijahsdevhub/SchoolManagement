@@ -21,7 +21,7 @@ builder.Services.AddSwaggerGen();
 // Register the custom GlobalExceptionHandler
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-//string connectionString =
+//string connectionString = 
 //    builder.Configuration.GetConnectionString("SchoolDatabase")
 //    ?? throw new InvalidOperationException(
 //        "SchoolDatabase connection string is missing.");

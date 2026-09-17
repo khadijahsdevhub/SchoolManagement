@@ -73,8 +73,21 @@ namespace SchoolManagementASPBackend.Services
         {
             if (studentQueryParameters.Page <= 0)
                 throw new ArgumentException("Page number must be greater than zero.");
+
             if (studentQueryParameters.PageSize <= 0 || studentQueryParameters.PageSize > 100)
-                throw new ArgumentException("Page size must be greater than zero and less than or equal to 100.");
+                throw new ArgumentException("Page size must be greater than 0 and less than or equal to 100.");
+
+            if (studentQueryParameters.MinScore.HasValue && ( studentQueryParameters.MinScore <= 0 || studentQueryParameters.MinScore > 100))
+                throw new ArgumentException("Minimum score must be between 0 and 100");
+
+            if (!string.IsNullOrWhiteSpace(studentQueryParameters.SortBy) &&
+    !studentQueryParameters.SortBy.Equals("name", StringComparison.OrdinalIgnoreCase) &&
+    !studentQueryParameters.SortBy.Equals("score", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException(
+                    "SortBy must be either 'name' or 'score'.");
+            }
+
             var (students, totalCount) = await repository.GetStudentsAsync(studentQueryParameters, cancellationToken);
             var totalPages = (int)Math.Ceiling((double)totalCount / studentQueryParameters.PageSize);
             return new StudentPaginationResponse
