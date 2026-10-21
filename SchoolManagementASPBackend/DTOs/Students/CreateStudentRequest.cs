@@ -4,14 +4,18 @@ namespace SchoolManagementASPBackend.DTOs.Students
 {
     public class CreateStudentRequest
     {
-        [Required]
-        [StringLength(100, MinimumLength = 2)]
-        public string Name { get; set; } = string.Empty;
-        [Range(0, 100)]
-        public int Score { get; set; }
-        [EmailAddress]
-        public string? Email { get; set; }
 
-        public int DepartmentId { get; set; }
+        [Range(1, int.MaxValue)]
+        public int UserId { get; set; }
+
+
+        [Range(1, int.MaxValue)]
+        public int ProgrammeId { get; set; }
+
+        [Range(2000, 9999)]
+        public int AdmissionYear { get; set; }
+
+        [Range(100, 900)]
+        public int Level { get; set; }
     }
 }

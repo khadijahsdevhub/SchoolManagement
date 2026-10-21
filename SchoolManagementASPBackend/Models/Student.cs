@@ -1,22 +1,17 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace SchoolManagementASPBackend.Models
+﻿namespace SchoolManagementASPBackend.Models
 {
     public class Student
     {
         public int Id { get; set; }
-
-        [MaxLength(100)]
-        public string Name { get; set; }
-        public int Score { get; set; }
-
-        [MaxLength (100)]
-        public string? Email { get; set; }
-
-        public int DepartmentId { get; set; }
-
-        public Department Department { get; set; } = null!;
-
-
+        public string MatricNumber { get; set; }
+        public int Level { get; set; }
+        public int AdmissionYear { get; set; }
+        public int UserId { get; set; }
+        public int ProgrammeId { get; set; }
+        public User User { get; set; }
+        public Programme Programme { get; set; } = null!;
+        public ICollection<Attendance> Attendances { get; set; } = new List<Attendance>();
+        public ICollection<Enrollment> Enrollments { get; set; } = new List<Enrollment>();
+        
     }
 }

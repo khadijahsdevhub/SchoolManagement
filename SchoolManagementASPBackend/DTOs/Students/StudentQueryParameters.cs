@@ -8,9 +8,8 @@ namespace SchoolManagementASPBackend.DTOs.Students
         [Range(1, 100)]
         public int PageSize { get; set; } = 10;
         [Range(1, 100)]
-        public int? MinScore { get; set; }
         public string? SearchTerm { get; set; } = string.Empty;
-        public string? SortBy { get; set; } = "Name";
+        public string? SortBy { get; set; } = "matricNumber";
         public bool SortDescending { get; set; } = false;
     }
 }

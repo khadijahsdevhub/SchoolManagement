@@ -1,0 +1,32 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SchoolManagementASPBackend.Models;
+
+namespace SchoolManagementASPBackend.StudentApi.Configurations
+{
+    public class SemesterConfiguration : IEntityTypeConfiguration<Semester>
+    {
+        public void Configure(EntityTypeBuilder<Semester> builder)
+        {
+            builder.HasKey(s => s.Id);
+
+            builder.Property(s => s.Name)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            builder.Property(s => s.StartDate)
+                .IsRequired();
+
+            builder.Property(s => s.EndDate)
+                .IsRequired();
+
+            builder.HasIndex(s => s.Name)
+                .IsUnique();
+
+            builder.HasMany(s => s.CourseOfferings)
+                .WithOne(co => co.Semester)
+                .HasForeignKey(co => co.SemesterId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+}
