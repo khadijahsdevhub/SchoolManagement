@@ -14,5 +14,6 @@ namespace SchoolManagementASPBackend.Models
         public ICollection<Programme> Programmes { get; set; } = new List<Programme>();
         public ICollection<Course> Courses { get; set; } = new List<Course>();
         public ICollection<Teacher> Teachers { get; set; } = new List<Teacher>();
+
     }
 }

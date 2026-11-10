@@ -24,13 +24,13 @@ namespace SchoolManagementASPBackend.Services.Students
                 throw new ArgumentException("Admission year must be between 2000 and the current year.");
 
             if (!await _repository.UserExistsAsync(request.UserId, cancellationToken))
-                throw new UserNotFoundException($"User with ID {request.UserId} does not exist.");
+                throw new ResourceNotFoundException($"User with ID {request.UserId} does not exist.");
 
             if (await _repository.StudentProfileExistsAsync(request.UserId, cancellationToken))
-                throw new ArgumentException($"Student profile for user ID {request.UserId} already exists.");
+                throw new DuplicateResourceException($"Student profile for user ID {request.UserId} already exists.");
 
             if (!await _repository.ProgrammeExistsAsync(request.ProgrammeId, cancellationToken))
-                throw new ArgumentException($"Programme with ID {request.ProgrammeId} does not exist.");
+                throw new ResourceNotFoundException($"Programme with ID {request.ProgrammeId} does not exist.");
 
             if (request.Level < 100 || request.Level > 900 || request.Level % 100 != 0)
                 throw new ArgumentException("Level must be between 100 and 900 and a multiple of 100.");
@@ -55,7 +55,7 @@ namespace SchoolManagementASPBackend.Services.Students
 
             if (created == null)
             {
-                throw new StudentNotFoundException(
+                throw new ResourceNotFoundException(
                     $"Created student {id} could not be retrieved.");
             }
 
@@ -70,7 +70,7 @@ namespace SchoolManagementASPBackend.Services.Students
         public async Task<StudentResponse?> GetStudentByIdAsync(int id, CancellationToken cancellationToken)
         {
             if (id <= 0)
-                throw new InvalidStudentIdException("Student ID must be greater than zero.");
+                throw new InvalidResourceIdException("Student ID must be greater than zero.");
 
             var student = await _repository.GetStudentByIdAsync(
                 id, cancellationToken);
@@ -83,14 +83,14 @@ namespace SchoolManagementASPBackend.Services.Students
         public async Task<StudentResponse> UpdateStudentAsync(int id, CreateStudentRequest request, CancellationToken cancellationToken)
         {
             if (id <= 0)
-                throw new InvalidStudentIdException(
+                throw new InvalidResourceIdException(
                     "Student ID must be greater than zero.");
 
             var existing = await _repository.GetStudentByIdAsync(
            id, cancellationToken);
 
             if (existing == null)
-                throw new StudentNotFoundException(
+                throw new ResourceNotFoundException(
                     $"Student with ID {id} was not found.");
 
             if (request.Level < 100 ||
@@ -106,7 +106,7 @@ namespace SchoolManagementASPBackend.Services.Students
             var updatedStudent = await _repository.UpdateStudentAsync(existing, cancellationToken);
 
             if (updatedStudent == null)
-                throw new StudentNotFoundException(
+                throw new ResourceNotFoundException(
                     $"Student with ID {id} was not found.");
 
             return MapStudentResponse(updatedStudent);

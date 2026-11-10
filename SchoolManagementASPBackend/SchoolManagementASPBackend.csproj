@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="Services\Teachers\TeacherInvitationService.cs" />
+    <None Include="Services\Teachers\TeachersInvitation\TeacherInvitationService.cs" />
   </ItemGroup>
 
   <ItemGroup>

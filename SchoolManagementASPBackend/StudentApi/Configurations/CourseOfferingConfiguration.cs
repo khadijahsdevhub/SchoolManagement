@@ -19,9 +19,6 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
             builder.Property(co => co.SemesterId)
                 .IsRequired();
 
-            builder.Property(co => co.Year)
-                .IsRequired();
-
             builder.HasOne(co => co.Course)
                 .WithMany(c => c.CourseOfferings)
                 .HasForeignKey(co => co.CourseId)
@@ -47,8 +44,8 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
                 .HasForeignKey(cs => cs.CourseOfferingId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            //builder.HasIndex(co => new { co.CourseId, co.SemesterId, co.Year })
-            //    .IsUnique();
+            builder.HasIndex(co => new { co.CourseId, co.SemesterId})
+                .IsUnique();
         }
     
     }

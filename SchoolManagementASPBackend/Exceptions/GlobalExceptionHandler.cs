@@ -12,34 +12,69 @@ namespace SchoolManagementASPBackend.Exceptions
             _logger = logger;
         }
 
-        public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+        public async ValueTask<bool> TryHandleAsync(
+            HttpContext httpContext,
+            Exception exception,
+            CancellationToken cancellationToken)
         {
-            _logger.LogError(exception, "An unhandled exception occurred");
             _logger.LogError(
-    exception,
-    "Unhandled exception type: {ExceptionType}",
-    exception.GetType().FullName);
-
+                exception,
+                "An exception occurred. Exception type: {ExceptionType}",
+                exception.GetType().FullName);
 
             var (statusCode, title, detail) = exception switch
             {
+               
+                ArgumentException =>
+                    (StatusCodes.Status400BadRequest,
+                    "Bad Request",
+                    exception.Message),
 
-                InvalidStudentIdException => (StatusCodes.Status400BadRequest, "Bad Request", exception.Message),
-                ArgumentException => (StatusCodes.Status400BadRequest, "Bad Request", exception.Message),
-                StudentNotFoundException => (StatusCodes.Status404NotFound, "Student Not Found", exception.Message),
-                UserNotFoundException => (StatusCodes.Status404NotFound, "User Not Found", exception.Message),
-                InvalidTeacherInvitationException =>(StatusCodes.Status400BadRequest, "Invalid Teacher Invitation", exception.Message),
-                System.UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized Access", exception.Message),
-                DuplicateStudentException => (StatusCodes.Status409Conflict, "Duplicate Student", exception.Message),
-                DuplicateUsernameException => (StatusCodes.Status409Conflict, "Duplicate Username", exception.Message),
-                DuplicateEmailException => (StatusCodes.Status409Conflict, "Duplicate Email", exception.Message),
-                _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", "An unexpected error occurred while processing your request.")
+
+                ResourceNotFoundException =>
+                    (StatusCodes.Status404NotFound,
+                    "Resource Not Found",
+                    exception.Message),
+
+                InvalidResourceIdException =>
+               (StatusCodes.Status400BadRequest,
+               "Bad Request",
+               exception.Message),
+
+                InvalidResourceException =>
+               (StatusCodes.Status400BadRequest,
+               "Bad Request",
+               exception.Message),
+
+                DuplicateResourceException =>
+                    (StatusCodes.Status409Conflict,
+                    "Duplicate Resource",
+                    exception.Message),
+
+                UnauthorizedAccessException =>
+                    (StatusCodes.Status401Unauthorized,
+                    "Unauthorized Access",
+                    exception.Message),
+
+                ResourceHasActiveRecords =>
+                (StatusCodes.Status409Conflict,
+                "Resource Has Active Records",
+                exception.Message),
+
+                FacultyHasDepartmentsException =>
+                    (StatusCodes.Status409Conflict,
+                    "Faculty Has Departments",
+                    exception.Message),
+
+                _ =>
+                    (StatusCodes.Status500InternalServerError,
+                    "Internal Server Error",
+                    "An unexpected error occurred while processing your request.")
             };
-
-
 
             httpContext.Response.StatusCode = statusCode;
             httpContext.Response.ContentType = "application/problem+json";
+
             var problemDetails = new ProblemDetails
             {
                 Status = statusCode,
@@ -48,12 +83,11 @@ namespace SchoolManagementASPBackend.Exceptions
                 Instance = httpContext.Request.Path
             };
 
-            await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+            await httpContext.Response.WriteAsJsonAsync(
+                problemDetails,
+                cancellationToken);
 
             return true;
         }
-
-
-
     }
 }

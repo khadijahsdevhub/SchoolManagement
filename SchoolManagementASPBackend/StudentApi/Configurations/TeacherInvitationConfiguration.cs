@@ -29,6 +29,10 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
             builder.Property(t => t.CreatedAtUtc)
                 .IsRequired();
 
+            builder.Property(t => t.Status)
+                .HasConversion<int>()
+                .IsRequired();
+
             builder.HasOne(t => t.Department)
                 .WithMany()
                 .HasForeignKey(t => t.DepartmentId)

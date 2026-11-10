@@ -22,6 +22,33 @@ namespace SchoolManagementASPBackend.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.AcademicSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("AcademicSessions");
+                });
+
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Attendance", b =>
                 {
                     b.Property<int>("Id")
@@ -136,16 +163,14 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Property<int>("TeacherId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("CourseId");
 
                     b.HasIndex("SemesterId");
 
                     b.HasIndex("TeacherId");
+
+                    b.HasIndex("CourseId", "SemesterId")
+                        .IsUnique();
 
                     b.ToTable("CourseOfferings");
                 });
@@ -172,6 +197,9 @@ namespace SchoolManagementASPBackend.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
 
                     b.HasIndex("FacultyId");
 
@@ -337,6 +365,9 @@ namespace SchoolManagementASPBackend.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AcademicSessionId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
@@ -349,6 +380,8 @@ namespace SchoolManagementASPBackend.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AcademicSessionId");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -472,6 +505,9 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -502,6 +538,12 @@ namespace SchoolManagementASPBackend.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("DeactivatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeactivatedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -511,6 +553,11 @@ namespace SchoolManagementASPBackend.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("LastName")
                         .IsRequired()
@@ -670,6 +717,17 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Navigation("Enrollment");
                 });
 
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.Semester", b =>
+                {
+                    b.HasOne("SchoolManagementASPBackend.Models.AcademicSession", "AcademicSession")
+                        .WithMany("Semesters")
+                        .HasForeignKey("AcademicSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AcademicSession");
+                });
+
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Student", b =>
                 {
                     b.HasOne("SchoolManagementASPBackend.Models.Programme", "Programme")
@@ -755,6 +813,11 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.AcademicSession", b =>
+                {
+                    b.Navigation("Semesters");
                 });
 
             modelBuilder.Entity("SchoolManagementASPBackend.Models.ClassSession", b =>

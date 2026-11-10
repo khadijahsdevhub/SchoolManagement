@@ -1,8 +1,8 @@
 ﻿namespace SchoolManagementASPBackend.Exceptions
 {
-    public class DuplicateEmailException : Exception
+    public class ResourceNotFoundException : Exception
     {
-        public DuplicateEmailException(string message)
+        public ResourceNotFoundException(string message)
             : base(message)
         {
         }

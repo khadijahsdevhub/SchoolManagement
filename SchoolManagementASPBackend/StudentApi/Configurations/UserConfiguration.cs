@@ -28,6 +28,16 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
                 .IsRequired()
                 .HasMaxLength(500);
 
+            builder.Property(u => u.IsActive)
+                .IsRequired()
+                .HasDefaultValue(true);
+
+            builder.Property(u => u.DeactivatedAtUtc)
+                .IsRequired(false);
+
+            builder.Property(u => u.DeactivatedByUserId)
+                .IsRequired(false);
+
             builder.HasMany(u => u.UserRoles)
                  .WithOne(ur => ur.User)
                  .HasForeignKey(ur => ur.UserId);

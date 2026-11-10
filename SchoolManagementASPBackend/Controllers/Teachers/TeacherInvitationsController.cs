@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Teachers;
 using SchoolManagementASPBackend.DTOs.Teachers.TeacherInvitations;
-using SchoolManagementASPBackend.Services.Teachers;
+using SchoolManagementASPBackend.Services.Teachers.TeachersInvitation;
 using System.Security.Claims;
 
 namespace SchoolManagementASPBackend.Controllers.Teachers
@@ -45,7 +45,55 @@ namespace SchoolManagementASPBackend.Controllers.Teachers
             return StatusCode(StatusCodes.Status201Created, response);
         }
 
-         
+
+        [HttpGet]
+        public async Task<ActionResult<IReadOnlyList<TeacherInvitationListItemResponse>>> GetInvitationsAsync(
+        [FromQuery] string? status,
+        CancellationToken cancellationToken)
+        {
+            var invitations = await _service.GetInvitationsAsync(
+                status, cancellationToken);
+
+            return Ok(invitations);
+        }
+
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<TeacherInvitationListItemResponse>> GetInvitationByIdAsync( int id,
+                CancellationToken cancellationToken)
+        {
+            var invitation = await _service.GetInvitationByIdAsync(
+                id, cancellationToken);
+
+            return Ok(invitation);
+        }
+
+        [HttpPost("{id:int}/revoke")]
+        public async Task<ActionResult<TeacherInvitationListItemResponse>> RevokeInvitationAsync( int id,
+                CancellationToken cancellationToken)
+        {
+            var invitation = await _service.RevokeInvitationAsync(
+                id, cancellationToken);
+
+            return Ok(invitation);
+        }
+
+        [HttpPost("{id:int}/resend")]
+        public async Task<ActionResult<TeacherInvitationResponse>> ResendInvitationAsync( int id,
+                CancellationToken cancellationToken)
+        {
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out var createdByUserId))
+            {
+                return Unauthorized();
+            }
+
+            var invitation = await _service.ResendInvitationAsync(
+                id, createdByUserId, cancellationToken);
+
+            return StatusCode(StatusCodes.Status201Created, invitation);
+        }
 
     }
 }

@@ -17,6 +17,7 @@ namespace SchoolManagementASPBackend.StudentApi.Data
         public DbSet<Teacher> Teachers { get; set; }
         public DbSet<Faculty> Faculties { get; set; }
         public DbSet<Programme> Programmes { get; set; }
+        public DbSet<AcademicSession> AcademicSessions { get; set; }
         public DbSet<Semester> Semesters { get; set; }
         public DbSet<Course> Courses { get; set; }
         public DbSet<CourseOffering> CourseOfferings { get; set; }

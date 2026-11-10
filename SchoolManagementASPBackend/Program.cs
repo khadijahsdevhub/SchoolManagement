@@ -4,12 +4,29 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SchoolManagementASPBackend.Configuration;
 using SchoolManagementASPBackend.Exceptions;
+using SchoolManagementASPBackend.Repositories.AcademicSessions;
+using SchoolManagementASPBackend.Repositories.CourseOfferings;
+using SchoolManagementASPBackend.Repositories.Courses;
+using SchoolManagementASPBackend.Repositories.Departments;
+using SchoolManagementASPBackend.Repositories.Faculties;
+using SchoolManagementASPBackend.Repositories.Programmes;
+using SchoolManagementASPBackend.Repositories.Semesters;
 using SchoolManagementASPBackend.Repositories.Students;
+using SchoolManagementASPBackend.Repositories.Teachers;
 using SchoolManagementASPBackend.Repositories.Users;
+using SchoolManagementASPBackend.Services.AcademicSessions;
+using SchoolManagementASPBackend.Services.CourseOfferings;
+using SchoolManagementASPBackend.Services.Courses;
+using SchoolManagementASPBackend.Services.Departments;
+using SchoolManagementASPBackend.Services.Faculties;
+using SchoolManagementASPBackend.Services.Programmes;
+using SchoolManagementASPBackend.Services.Semesters;
 using SchoolManagementASPBackend.Services.Students;
 using SchoolManagementASPBackend.Services.Teachers;
+using SchoolManagementASPBackend.Services.Teachers.TeachersInvitation;
 using SchoolManagementASPBackend.Services.Users;
 using SchoolManagementASPBackend.StudentApi.Data;
+using System.Security.Claims;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -47,8 +64,25 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IStudentRepository, StudentRepository>();
 builder.Services.AddScoped<IStudentService, StudentService>();
 builder.Services.AddScoped<ITeacherInvitationService, TeacherInvitationService>();
+builder.Services.AddScoped<ITeacherRepository, TeacherRepository>();
+builder.Services.AddScoped<ITeacherService, TeacherService>();
+builder.Services.AddScoped<IFacultyRepository, FacultyRepository>();
+builder.Services.AddScoped<IFacultyService, FacultyService>();
+builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+builder.Services.AddScoped<IDepartmentService, DepartmentService>();
+builder.Services.AddScoped<IProgrammeRepository, ProgrammeRepository>();
+builder.Services.AddScoped<IProgrammeService, ProgrammeService>();
+builder.Services.AddScoped<ICourseRepository, CourseRepository>();
+builder.Services.AddScoped<ICourseService, CourseService>();
+builder.Services.AddScoped<IAcademicSessionRepository, AcademicSessionRepository>();
+builder.Services.AddScoped<IAcademicSessionService, AcademicSessionService>();
+builder.Services.AddScoped<ISemesterRepository, SemesterRepository>();
+builder.Services.AddScoped<ISemesterService, SemesterService>();
+builder.Services.AddScoped<ICourseOfferingRepository, CourseOfferingRepository>();
+builder.Services.AddScoped<ICourseOfferingService, CourseOfferingService>();
 
 
+// Authentication
 // Authentication
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -69,6 +103,36 @@ builder.Services
             ValidateLifetime = true,
 
             ClockSkew = TimeSpan.Zero
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userIdClaim = context.Principal?
+                    .FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                if (!int.TryParse(userIdClaim, out var userId)
+                    || userId <= 0)
+                {
+                    context.Fail("Invalid user identity.");
+                    return;
+                }
+
+                var dbContext = context.HttpContext.RequestServices
+                    .GetRequiredService<SchoolDbContext>();
+
+                var isActive = await dbContext.Users
+                    .AsNoTracking()
+                    .AnyAsync(
+                        u => u.Id == userId && u.IsActive,
+                        context.HttpContext.RequestAborted);
+
+                if (!isActive)
+                {
+                    context.Fail("User account is inactive or does not exist.");
+                }
+            }
         };
     });
 

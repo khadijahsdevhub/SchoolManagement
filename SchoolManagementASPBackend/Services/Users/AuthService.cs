@@ -44,7 +44,7 @@ namespace SchoolManagementASPBackend.Services.Users
 
             if (emailExists)
             {
-                throw new DuplicateEmailException(
+                throw new DuplicateResourceException(
                     "Email is already registered.");
             }
 
@@ -100,7 +100,7 @@ namespace SchoolManagementASPBackend.Services.Users
 
             if (await _userRepository.EmailExistsAsync(email, cancellationToken))
             {
-                throw new DuplicateEmailException(
+                throw new DuplicateResourceException(
                     "Email is already registered.");
             }
 
@@ -209,6 +209,13 @@ namespace SchoolManagementASPBackend.Services.Users
                     "Invalid email or password.");
             }
 
+            // Reject deactivated accounts before generating a JWT.
+            if (!user.IsActive)
+            {
+                throw new UnauthorizedAccessException(
+                    "This account has been deactivated. Contact the school administrator.");
+            }
+
             // JWT generation will be added next.
 
             var roles = user.UserRoles
@@ -234,13 +241,13 @@ namespace SchoolManagementASPBackend.Services.Users
                 throw new ArgumentException("Admission year must be between 2000 and the current year.");
 
             if (!await _studentRepository.UserExistsAsync(request.UserId, cancellationToken))
-                throw new UserNotFoundException($"User with ID {request.UserId} does not exist.");
+                throw new ResourceNotFoundException($"User with ID {request.UserId} does not exist.");
 
             if (await _studentRepository.StudentProfileExistsAsync(request.UserId, cancellationToken))
-                throw new ArgumentException($"Student profile for user ID {request.UserId} already exists.");
+                throw new DuplicateResourceException($"Student profile for user ID {request.UserId} already exists.");
 
             if (!await _studentRepository.ProgrammeExistsAsync(request.ProgrammeId, cancellationToken))
-                throw new ArgumentException($"Programme with ID {request.ProgrammeId} does not exist.");
+                throw new ResourceNotFoundException($"Programme with ID {request.ProgrammeId} does not exist.");
 
             if (request.Level < 100 || request.Level > 900 || request.Level % 100 != 0)
                 throw new ArgumentException("Level must be between 100 and 900 and a multiple of 100.");
@@ -265,7 +272,7 @@ namespace SchoolManagementASPBackend.Services.Users
 
             if (created == null)
             {
-                throw new StudentNotFoundException(
+                throw new ResourceNotFoundException(
                     $"Created student {id} could not be retrieved.");
             }
 

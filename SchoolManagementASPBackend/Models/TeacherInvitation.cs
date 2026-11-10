@@ -22,5 +22,8 @@ namespace SchoolManagementASPBackend.Models
         public Department Department { get; set; } = null!;
 
         public User CreatedBy { get; set; } = null!;
+
+        public TeacherInvitationStatus Status { get; set; }
+    = TeacherInvitationStatus.Pending;
     }
 }

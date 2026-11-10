@@ -18,6 +18,9 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
                 .IsRequired()
                 .HasMaxLength(10);
 
+            builder.HasIndex(d => d.Code)
+                .IsUnique();
+
             builder.HasOne(d => d.Faculty)
                 .WithMany(f => f.Departments)
                 .HasForeignKey(d => d.FacultyId)

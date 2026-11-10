@@ -20,6 +20,12 @@ namespace SchoolManagementASPBackend.Models
 
         public string PasswordHash { get; set; } = string.Empty;
 
+        public bool IsActive { get; set; } = true;
+
+        public DateTime? DeactivatedAtUtc { get; set; }
+
+        public int? DeactivatedByUserId { get; set; }
+
         public Teacher? Teacher { get; set; }
 
         public Student? Student { get; set; }
