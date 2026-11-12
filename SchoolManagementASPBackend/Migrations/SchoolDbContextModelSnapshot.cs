@@ -371,6 +371,12 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("EnrollmentEndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EnrollmentStartDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -381,9 +387,7 @@ namespace SchoolManagementASPBackend.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AcademicSessionId");
-
-                    b.HasIndex("Name")
+                    b.HasIndex("AcademicSessionId", "Name")
                         .IsUnique();
 
                     b.ToTable("Semesters");

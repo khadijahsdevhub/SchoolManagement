@@ -20,7 +20,14 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
             builder.Property(s => s.EndDate)
                 .IsRequired();
 
-            builder.HasIndex(s => s.Name)
+
+            builder.Property(s => s.EnrollmentStartDate)
+                .IsRequired();
+
+            builder.Property(s => s.EnrollmentEndDate)
+                .IsRequired();
+
+            builder.HasIndex(s => new { s.AcademicSessionId, s.Name })
                 .IsUnique();
 
             builder.HasMany(s => s.CourseOfferings)

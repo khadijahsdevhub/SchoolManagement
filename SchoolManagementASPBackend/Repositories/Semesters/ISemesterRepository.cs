@@ -7,6 +7,7 @@ namespace SchoolManagementASPBackend.Repositories.Semesters
         Task<Semester> CreateAsync(Semester semester);
         Task<List<Semester>> GetAllAsync();
         Task<Semester?> GetByIdAsync(int id);
+        Task<AcademicSession?> GetAcademicSessionByIdAsync(int academicSessionId);
         Task<bool> ExistsByNameAsync(
             int academicSessionId,
             string name,

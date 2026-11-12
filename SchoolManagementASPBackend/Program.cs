@@ -8,6 +8,7 @@ using SchoolManagementASPBackend.Repositories.AcademicSessions;
 using SchoolManagementASPBackend.Repositories.CourseOfferings;
 using SchoolManagementASPBackend.Repositories.Courses;
 using SchoolManagementASPBackend.Repositories.Departments;
+using SchoolManagementASPBackend.Repositories.Enrollments;
 using SchoolManagementASPBackend.Repositories.Faculties;
 using SchoolManagementASPBackend.Repositories.Programmes;
 using SchoolManagementASPBackend.Repositories.Semesters;
@@ -18,6 +19,7 @@ using SchoolManagementASPBackend.Services.AcademicSessions;
 using SchoolManagementASPBackend.Services.CourseOfferings;
 using SchoolManagementASPBackend.Services.Courses;
 using SchoolManagementASPBackend.Services.Departments;
+using SchoolManagementASPBackend.Services.Enrollments;
 using SchoolManagementASPBackend.Services.Faculties;
 using SchoolManagementASPBackend.Services.Programmes;
 using SchoolManagementASPBackend.Services.Semesters;
@@ -80,9 +82,11 @@ builder.Services.AddScoped<ISemesterRepository, SemesterRepository>();
 builder.Services.AddScoped<ISemesterService, SemesterService>();
 builder.Services.AddScoped<ICourseOfferingRepository, CourseOfferingRepository>();
 builder.Services.AddScoped<ICourseOfferingService, CourseOfferingService>();
+builder.Services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 
 
-// Authentication
+
 // Authentication
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

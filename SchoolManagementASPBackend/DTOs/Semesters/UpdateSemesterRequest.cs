@@ -14,6 +14,9 @@ namespace SchoolManagementASPBackend.DTOs.Semesters
         [Required]
         public DateTime EndDate { get; set; }
 
+        public DateTime EnrollmentStartDate { get; set; }
+        public DateTime EnrollmentEndDate { get; set; }
+
         [Required]
         [Range(1, int.MaxValue)]
         public int AcademicSessionId { get; set; }

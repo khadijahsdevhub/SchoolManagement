@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 
@@ -26,6 +27,7 @@ namespace SchoolManagementASPBackend.Repositories.Semesters
         public async Task<List<Semester>> GetAllAsync()
         {
             return await _context.Semesters
+                .AsNoTracking()
                 .Include(s => s.AcademicSession)
                 .OrderBy(s => s.StartDate)
                 .ToListAsync();
@@ -50,6 +52,15 @@ namespace SchoolManagementASPBackend.Repositories.Semesters
                  s.Id != excludeSemesterId.Value));
         }
 
+        public async Task<AcademicSession?> GetAcademicSessionByIdAsync(
+            int academicSessionId)
+        {
+            return await _context.AcademicSessions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    a => a.Id == academicSessionId);
+        }
+
         public async Task<Semester> UpdateAsync(Semester semester)
         {
             await _context.SaveChangesAsync();
@@ -62,6 +73,7 @@ namespace SchoolManagementASPBackend.Repositories.Semesters
         public async Task<bool> DeleteAsync(Semester semester)
         {
             _context.Semesters.Remove(semester);
+
             return await _context.SaveChangesAsync() > 0;
         }
 
@@ -71,7 +83,8 @@ namespace SchoolManagementASPBackend.Repositories.Semesters
                 .AnyAsync(c => c.SemesterId == semesterId);
         }
 
-        public async Task<bool> AcademicSessionExistsAsync(int academicSessionId)
+        public async Task<bool> AcademicSessionExistsAsync(
+            int academicSessionId)
         {
             return await _context.AcademicSessions
                 .AnyAsync(a => a.Id == academicSessionId);

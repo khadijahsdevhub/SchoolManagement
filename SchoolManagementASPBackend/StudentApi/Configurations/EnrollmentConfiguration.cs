@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SchoolManagementASPBackend.DTOs.Enrollments;
 using SchoolManagementASPBackend.Models;
 
 
@@ -22,7 +23,8 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
 
             builder.Property(e => e.Status)
                 .IsRequired()
-                .HasMaxLength(20);
+                .HasMaxLength(20)
+                .HasDefaultValue(EnrollmentStatuses.Enrolled);
 
             builder.HasOne(e => e.Student)
                 .WithMany(s => s.Enrollments)
