@@ -222,8 +222,10 @@ namespace SchoolManagementASPBackend.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Enrolled");
 
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
@@ -292,6 +294,11 @@ namespace SchoolManagementASPBackend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("RequiredCreditUnits")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("StudyType")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -319,21 +326,109 @@ namespace SchoolManagementASPBackend.Migrations
 
                     b.Property<string>("Grade")
                         .IsRequired()
+                        .HasMaxLength(1)
                         .HasColumnType("nvarchar(1)");
 
                     b.Property<int>("GradePoint")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<decimal>("Score")
-                        .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Draft");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
                     b.HasIndex("EnrollmentId")
                         .IsUnique();
 
-                    b.ToTable("Results");
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.ToTable("Results", t =>
+                        {
+                            t.HasCheckConstraint("CK_Results_GradePoint", "[GradePoint] >= 0 AND [GradePoint] <= 5");
+
+                            t.HasCheckConstraint("CK_Results_Score", "[Score] >= 0 AND [Score] <= 100");
+
+                            t.HasCheckConstraint("CK_Results_Status", "[Status] IN ('Draft', 'Submitted', 'Published', 'Rejected')");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.ResultAudit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("NewScore")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("NewStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("PreviousScore")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("PreviousStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ResultId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("ResultId", "CreatedAtUtc");
+
+                    b.ToTable("ResultAudits");
                 });
 
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Role", b =>
@@ -718,7 +813,33 @@ namespace SchoolManagementASPBackend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SchoolManagementASPBackend.Models.User", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Enrollment");
+
+                    b.Navigation("ReviewedByUser");
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.ResultAudit", b =>
+                {
+                    b.HasOne("SchoolManagementASPBackend.Models.User", "ActorUser")
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SchoolManagementASPBackend.Models.Result", "Result")
+                        .WithMany()
+                        .HasForeignKey("ResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ActorUser");
+
+                    b.Navigation("Result");
                 });
 
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Semester", b =>

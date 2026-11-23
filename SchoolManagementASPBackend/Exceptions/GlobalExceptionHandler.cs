@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace SchoolManagementASPBackend.Exceptions
 {
@@ -65,6 +66,23 @@ namespace SchoolManagementASPBackend.Exceptions
                     (StatusCodes.Status409Conflict,
                     "Faculty Has Departments",
                     exception.Message),
+
+
+                DbUpdateConcurrencyException =>
+                    (StatusCodes.Status409Conflict,
+                     "Concurrency Conflict",
+                     "The result was changed by another request. Refresh and retry."),
+
+                InvalidOperationException =>
+                    (StatusCodes.Status409Conflict,
+                     "Invalid Operation",
+                     exception.Message),
+
+
+                ForbiddenAccessException =>
+                (StatusCodes.Status403Forbidden,
+                "Forbidden Access",
+                exception.Message),
 
                 _ =>
                     (StatusCodes.Status500InternalServerError,

@@ -93,7 +93,7 @@ namespace SchoolManagementASPBackend.Controllers.Enrollments
 
         private int GetAuthenticatedUserId()
         {
-            var userIdValue =
+            var userIdValue = 
                 User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdValue, out var userId) ||

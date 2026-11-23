@@ -30,6 +30,12 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
             builder.Property(p => p.DurationInYears)
                 .IsRequired();
 
+
+            builder.Property(p => p.RequiredCreditUnits)
+                .IsRequired()
+                .HasDefaultValue(0);
+
+
             builder.HasOne(p => p.Department)
                 .WithMany(d => d.Programmes)
                 .HasForeignKey(p => p.DepartmentId)

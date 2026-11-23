@@ -25,6 +25,7 @@ namespace SchoolManagementASPBackend.StudentApi.Data
         public DbSet<ClassSession> ClassSessions { get; set; }
         public DbSet<Attendance> Attendances { get; set; }
         public DbSet<Result> Results { get; set; }
+        public DbSet<ResultAudit> ResultAudits { get; set; }
         public DbSet<Role> Roles { get; set; }
         public DbSet<UserRole> UserRoles { get; set; }
 

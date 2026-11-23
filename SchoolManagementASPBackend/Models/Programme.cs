@@ -9,7 +9,12 @@
         public string Code { get; set; }
         public int DurationInYears { get; set; }
         public int DepartmentId { get; set; }
+
+        //Graduation Requirements
+        public int RequiredCreditUnits { get; set; }
+
         public Department Department { get; set; }
+
         public ICollection<Student> Students { get; set; }
     }
 }

@@ -98,7 +98,8 @@ namespace SchoolManagementASPBackend.Services.Programmes
                 StudyType = studyType,
                 DegreeType = degreeType,
                 DurationInYears = request.DurationInYears,
-                DepartmentId = request.DepartmentId
+                DepartmentId = request.DepartmentId,
+                RequiredCreditUnits = request.RequiredCreditUnits
             };
 
             var createdProgramme = await _programmeRepository.CreateAsync(
@@ -156,7 +157,8 @@ namespace SchoolManagementASPBackend.Services.Programmes
                 StudyType = studyType,
                 DegreeType = degreeType,
                 DurationInYears = request.DurationInYears,
-                DepartmentId = request.DepartmentId
+                DepartmentId = request.DepartmentId,
+                RequiredCreditUnits = request.RequiredCreditUnits
             };
 
             await _programmeRepository.UpdateAsync(
@@ -365,7 +367,8 @@ namespace SchoolManagementASPBackend.Services.Programmes
                 DegreeType = programme.DegreeType,
                 DurationInYears = programme.DurationInYears,
                 DepartmentId = programme.DepartmentId,
-                DepartmentName = programme.Department.Name
+                DepartmentName = programme.Department.Name,
+                RequiredCreditUnits = programme.RequiredCreditUnits
             };
         }
 

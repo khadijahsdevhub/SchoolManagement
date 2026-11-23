@@ -60,6 +60,7 @@ namespace SchoolManagementASPBackend.Repositories.Programmes
             existing.DegreeType = programme.DegreeType;
             existing.DurationInYears = programme.DurationInYears;
             existing.DepartmentId = programme.DepartmentId;
+            existing.RequiredCreditUnits = programme.RequiredCreditUnits;
             await _context.SaveChangesAsync(cancellationToken);
         }
 

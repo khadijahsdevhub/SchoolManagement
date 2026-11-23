@@ -17,7 +17,6 @@
         public string AcademicSessionName { get; set; } = string.Empty;
 
         public DateTime EnrollmentDate { get; set; }
-
         public string Status { get; set; } = string.Empty;
     }
 }

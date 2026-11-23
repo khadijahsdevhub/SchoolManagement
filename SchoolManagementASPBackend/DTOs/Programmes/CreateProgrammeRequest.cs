@@ -29,5 +29,8 @@ namespace SchoolManagementASPBackend.DTOs.Programmes
 
         [Range(1, int.MaxValue)]
         public int DepartmentId { get; set; }
+
+        [Range(0, int.MaxValue)]
+        public int RequiredCreditUnits { get; set; }
     }
 }

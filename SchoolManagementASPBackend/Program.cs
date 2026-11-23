@@ -4,28 +4,37 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SchoolManagementASPBackend.Configuration;
 using SchoolManagementASPBackend.Exceptions;
+using SchoolManagementASPBackend.Repositories.AcademicRecords;
 using SchoolManagementASPBackend.Repositories.AcademicSessions;
+using SchoolManagementASPBackend.Repositories.Attendances;
+using SchoolManagementASPBackend.Repositories.ClassSessions;
 using SchoolManagementASPBackend.Repositories.CourseOfferings;
 using SchoolManagementASPBackend.Repositories.Courses;
 using SchoolManagementASPBackend.Repositories.Departments;
 using SchoolManagementASPBackend.Repositories.Enrollments;
 using SchoolManagementASPBackend.Repositories.Faculties;
 using SchoolManagementASPBackend.Repositories.Programmes;
+using SchoolManagementASPBackend.Repositories.Results;
 using SchoolManagementASPBackend.Repositories.Semesters;
 using SchoolManagementASPBackend.Repositories.Students;
 using SchoolManagementASPBackend.Repositories.Teachers;
 using SchoolManagementASPBackend.Repositories.Users;
 using SchoolManagementASPBackend.Services.AcademicSessions;
+using SchoolManagementASPBackend.Services.Attendances;
+using SchoolManagementASPBackend.Services.ClassSessions;
 using SchoolManagementASPBackend.Services.CourseOfferings;
 using SchoolManagementASPBackend.Services.Courses;
 using SchoolManagementASPBackend.Services.Departments;
 using SchoolManagementASPBackend.Services.Enrollments;
 using SchoolManagementASPBackend.Services.Faculties;
 using SchoolManagementASPBackend.Services.Programmes;
+using SchoolManagementASPBackend.Services.Results;
 using SchoolManagementASPBackend.Services.Semesters;
+using SchoolManagementASPBackend.Services.StudentProgress;
 using SchoolManagementASPBackend.Services.Students;
 using SchoolManagementASPBackend.Services.Teachers;
 using SchoolManagementASPBackend.Services.Teachers.TeachersInvitation;
+using SchoolManagementASPBackend.Services.Transcripts;
 using SchoolManagementASPBackend.Services.Users;
 using SchoolManagementASPBackend.StudentApi.Data;
 using System.Security.Claims;
@@ -84,6 +93,17 @@ builder.Services.AddScoped<ICourseOfferingRepository, CourseOfferingRepository>(
 builder.Services.AddScoped<ICourseOfferingService, CourseOfferingService>();
 builder.Services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+builder.Services.AddScoped<IClassSessionRepository, ClassSessionRepository>();
+builder.Services.AddScoped<IClassSessionService,ClassSessionService>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+builder.Services.AddScoped<IResultRepository, ResultRepository>();
+builder.Services.AddScoped<IResultService, ResultService>();
+builder.Services.AddScoped<IAcademicRecordRepository, AcademicRecordRepository>();
+builder.Services.AddScoped<ITranscriptService, TranscriptService>();
+builder.Services.AddScoped<IStudentProgressService, StudentProgressService>();
+
+
 
 
 
