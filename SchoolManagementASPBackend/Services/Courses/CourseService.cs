@@ -2,6 +2,7 @@
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Courses;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Courses
 {
@@ -47,11 +48,16 @@ namespace SchoolManagementASPBackend.Services.Courses
             return MapToResponse(createdCourse);
         }
 
-        public async Task<List<CourseResponse>> GetAllAsync()
+        public async Task<CoursePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            var courses = await _repository.GetAllAsync();
+            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken);
 
-            return courses.Select(MapToResponse).ToList();
+            var response = new CoursePaginationResponse
+            {
+                Courses = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<CourseResponse> GetByIdAsync(int id)

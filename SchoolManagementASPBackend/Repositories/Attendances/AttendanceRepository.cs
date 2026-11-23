@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Attendances
 {
@@ -84,6 +85,19 @@ namespace SchoolManagementASPBackend.Repositories.Attendances
                     a.ClassSessionId == classSessionId, ct);
         }
 
+        private static readonly PageSorting<Attendance> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["studentId"] = x => x.StudentId,
+                ["studentName"] = x => x.Student.User.FirstName + " " + x.Student.User.LastName,
+                ["classSessionId"] = x => x.ClassSessionId,
+                ["classTopic"] = x => x.ClassSession.Topic,
+                ["classStartTime"] = x => x.ClassSession.StartTime,
+                ["status"] = x => x.Status,
+            },
+            x => x.Id);
+
         public async Task<List<Attendance>> GetByClassSessionAsync(
             int classSessionId, CancellationToken ct)
         {
@@ -94,14 +108,26 @@ namespace SchoolManagementASPBackend.Repositories.Attendances
                 .ToListAsync(ct);
         }
 
-        public async Task<List<Attendance>> GetByStudentAsync(
+        public async Task<(List<Attendance> Items, int TotalCount)> GetByClassSessionPageAsync(
+            PageQuery pageQuery,
+            int classSessionId, CancellationToken ct)
+        {
+            var query = AttendanceQuery()
+                .AsNoTracking()
+                .Where(a => a.ClassSessionId == classSessionId);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "studentId", ct);
+        }
+
+        public async Task<(List<Attendance> Items, int TotalCount)> GetByStudentAsync(
+            PageQuery pageQuery,
             int studentId, CancellationToken ct)
         {
-            return await AttendanceQuery()
+            var query = AttendanceQuery()
                 .AsNoTracking()
-                .Where(a => a.StudentId == studentId)
-                .OrderByDescending(a => a.ClassSession.StartTime)
-                .ToListAsync(ct);
+                .Where(a => a.StudentId == studentId);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "classStartTime", ct, defaultDescending: true);
         }
 
         public async Task<List<Attendance>> GetByStudentAndOfferingAsync(

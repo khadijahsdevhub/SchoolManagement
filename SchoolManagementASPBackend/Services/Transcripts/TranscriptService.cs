@@ -3,6 +3,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.AcademicRecords;
 using SchoolManagementASPBackend.Services.AcademicRecords;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Transcripts;
 
@@ -16,7 +17,45 @@ public class TranscriptService : ITranscriptService
         _repository = repository;
     }
 
+    private static readonly PageSorting<TranscriptSemesterResponse> SemesterSorting = new(
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["semesterName"] = x => x.SemesterName,
+            ["academicSessionName"] = x => x.AcademicSessionName,
+            ["attemptedCredits"] = x => x.AttemptedCredits,
+            ["earnedCredits"] = x => x.EarnedCredits,
+            ["gpa"] = x => x.GPA,
+        },
+        x => x.SemesterId);
+
+    private static readonly PageSorting<TranscriptCourseResponse> CourseSorting = new(
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["courseCode"] = x => x.CourseCode,
+            ["courseName"] = x => x.CourseName,
+            ["creditUnits"] = x => x.CreditUnits,
+            ["score"] = x => x.Score,
+            ["grade"] = x => x.Grade,
+            ["gradePoint"] = x => x.GradePoint,
+            ["qualityPoints"] = x => x.QualityPoints,
+            ["countsTowardCGPA"] = x => x.CountsTowardCGPA,
+        },
+        x => x.EnrollmentId);
+
     public async Task<TranscriptResponse> GetTranscriptAsync(
+        PageQuery pageQuery,
+        int studentId,
+        CancellationToken cancellationToken)
+    {
+        var response = await BuildTranscriptAsync(studentId, cancellationToken);
+        var (items, count) = SemesterSorting.Read(
+            response.Semesters, pageQuery, defaultKey: x => x.SemesterStartDate);
+        response.Semesters = items;
+        response.SetPage(pageQuery, count);
+        return response;
+    }
+
+    private async Task<TranscriptResponse> BuildTranscriptAsync(
         int studentId,
         CancellationToken cancellationToken)
     {
@@ -43,9 +82,6 @@ public class TranscriptService : ITranscriptService
 
         var semesters = finalized
             .GroupBy(e => e.CourseOffering.SemesterId)
-            .OrderBy(g => g.First()
-                .CourseOffering.Semester.StartDate)
-            .ThenBy(g => g.Key)
             .Select(g =>
             {
                 var semester = g.First().CourseOffering.Semester;
@@ -54,6 +90,7 @@ public class TranscriptService : ITranscriptService
                 return new TranscriptSemesterResponse
                 {
                     SemesterId = semester.Id,
+                    SemesterStartDate = semester.StartDate,
                     SemesterName = semester.Name,
                     AcademicSessionName =
                         semester.AcademicSession.Name,
@@ -73,6 +110,7 @@ public class TranscriptService : ITranscriptService
 
                     Courses = records
                         .OrderBy(e => e.CourseOffering.Course.Code)
+                        .ThenBy(e => e.Id)
                         .Select(e => MapCourse(
                             e, latestIds.Contains(e.Id)))
                         .ToList()
@@ -102,8 +140,9 @@ public class TranscriptService : ITranscriptService
         };
     }
 
-    public async Task<TranscriptSemesterResponse>
+    public async Task<TranscriptSemesterPageResponse>
         GetSemesterTranscriptAsync(
+            PageQuery pageQuery,
             int studentId,
             int semesterId,
             CancellationToken cancellationToken)
@@ -111,13 +150,26 @@ public class TranscriptService : ITranscriptService
         if (semesterId <= 0)
             throw new ArgumentException("Invalid semester ID.");
 
-        var transcript = await GetTranscriptAsync(
+        var transcript = await BuildTranscriptAsync(
             studentId, cancellationToken);
 
-        return transcript.Semesters.FirstOrDefault(
+        var semester = transcript.Semesters.FirstOrDefault(
             s => s.SemesterId == semesterId)
             ?? throw new ResourceNotFoundException(
                 "No finalized academic records found for this semester.");
+        var (items, count) = CourseSorting.Read(semester.Courses, pageQuery, "courseCode");
+        var response = new TranscriptSemesterPageResponse
+        {
+            SemesterId = semester.SemesterId,
+            SemesterName = semester.SemesterName,
+            AcademicSessionName = semester.AcademicSessionName,
+            AttemptedCredits = semester.AttemptedCredits,
+            EarnedCredits = semester.EarnedCredits,
+            GPA = semester.GPA,
+            Courses = items
+        };
+        response.SetPage(pageQuery, count);
+        return response;
     }
 
     private static TranscriptCourseResponse MapCourse(
@@ -129,6 +181,7 @@ public class TranscriptService : ITranscriptService
 
         return new TranscriptCourseResponse
         {
+            EnrollmentId = enrollment.Id,
             CourseId = course.Id,
             CourseCode = course.Code,
             CourseName = course.Name,

@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.DTOs.Attendances;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Attendances
 {
@@ -16,11 +17,13 @@ namespace SchoolManagementASPBackend.Services.Attendances
             int id, string status, int userId,
             bool isAdmin, CancellationToken ct);
 
-        Task<IReadOnlyList<AttendanceResponse>> GetByClassSessionAsync(
+        Task<AttendancePaginationResponse> GetByClassSessionAsync(
+            PageQuery pageQuery,
             int classSessionId, int userId,
             bool isAdmin, CancellationToken ct);
 
-        Task<IReadOnlyList<AttendanceResponse>> GetMyAttendanceAsync(
+        Task<AttendancePaginationResponse> GetMyAttendanceAsync(
+            PageQuery pageQuery,
             int userId, CancellationToken ct);
 
         Task<AttendanceSummaryResponse> GetSummaryAsync(

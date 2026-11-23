@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Attendances;
 using SchoolManagementASPBackend.Services.Attendances;
 using System.Security.Claims;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Attendances
 {
@@ -67,34 +68,33 @@ namespace SchoolManagementASPBackend.Controllers.Attendances
 
         [Authorize(Roles = "Teacher,SchoolAdmin")]
         [HttpGet("class-session/{classSessionId:int}")]
-        public async Task<ActionResult<
-            IReadOnlyList<AttendanceResponse>>> GetByClassSession(
+        public async Task<ActionResult<AttendancePaginationResponse>> GetByClassSession(
+            [FromQuery] PageQuery pageQuery,
             int classSessionId,
             CancellationToken ct)
         {
             var response =
                 await _service.GetByClassSessionAsync(
-                    classSessionId, CurrentUserId, IsAdmin, ct);
+                    pageQuery, classSessionId, CurrentUserId, IsAdmin, ct);
 
             return Ok(response);
         }
 
         [Authorize(Roles = "Student")]
         [HttpGet("me")]
-        public async Task<ActionResult<
-            IReadOnlyList<AttendanceResponse>>> GetMyAttendance(
+        public async Task<ActionResult<AttendancePaginationResponse>> GetMyAttendance(
+            [FromQuery] PageQuery pageQuery,
             CancellationToken ct)
         {
             var response = await _service.GetMyAttendanceAsync(
-                CurrentUserId, ct);
+                pageQuery, CurrentUserId, ct);
 
             return Ok(response);
         }
 
         [Authorize(Roles = "Student,Teacher,SchoolAdmin")]
         [HttpGet("summary/{studentId:int}/{courseOfferingId:int}")]
-        public async Task<ActionResult<AttendanceSummaryResponse>>
-            GetSummary(
+        public async Task<ActionResult<AttendanceSummaryResponse>> GetSummary(
                 int studentId,
                 int courseOfferingId,
                 CancellationToken ct)

@@ -1,5 +1,6 @@
 ﻿
 using SchoolManagementASPBackend.Models;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Departments
 {
@@ -9,7 +10,8 @@ namespace SchoolManagementASPBackend.Repositories.Departments
             Department department,
             CancellationToken cancellationToken);
 
-        Task<List<Department>> GetAllAsync(
+        Task<(List<Department> Items, int TotalCount)> GetAllAsync(
+            PageQuery pageQuery,
             CancellationToken cancellationToken);
 
         Task<Department?> GetByIdAsync(

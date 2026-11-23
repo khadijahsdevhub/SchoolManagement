@@ -135,8 +135,12 @@ namespace SchoolManagementASPBackend.Repositories.Students
 
             int totalCount = await query.CountAsync(cancellationToken);
 
+            var offset = (studentQueryParameters.Page - 1L) * studentQueryParameters.PageSize;
+            if (offset >= totalCount)
+                return ([], totalCount);
+
             var students = await query
-                .Skip((studentQueryParameters.Page - 1) * studentQueryParameters.PageSize)
+                .Skip((int)offset)
                 .Take(studentQueryParameters.PageSize)
                 .ToListAsync(cancellationToken);
 

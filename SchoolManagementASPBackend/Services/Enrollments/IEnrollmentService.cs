@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.DTOs.Enrollments;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Enrollments
 {
@@ -19,7 +20,8 @@ namespace SchoolManagementASPBackend.Services.Enrollments
             int enrollmentId,
             CancellationToken cancellationToken);
 
-        Task<List<EnrollmentResponse>> GetMineAsync(
+        Task<EnrollmentPaginationResponse> GetMineAsync(
+            PageQuery pageQuery,
             int userId,
             CancellationToken cancellationToken);
 
@@ -27,7 +29,8 @@ namespace SchoolManagementASPBackend.Services.Enrollments
             int enrollmentId,
             CancellationToken cancellationToken);
 
-        Task<List<EnrollmentResponse>> GetAllAsync(
+        Task<EnrollmentPaginationResponse> GetAllAsync(
+            PageQuery pageQuery,
             CancellationToken cancellationToken);
     }
 }

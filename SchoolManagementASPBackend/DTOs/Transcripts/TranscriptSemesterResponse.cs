@@ -2,6 +2,7 @@
 {
     public class TranscriptSemesterResponse
     {
+        internal DateTime SemesterStartDate { get; init; }
         public int SemesterId { get; set; }
         public string SemesterName { get; set; } = "";
         public string AcademicSessionName { get; set; } = "";

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Teachers;
 using SchoolManagementASPBackend.Services.Teachers;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Teachers
 {
@@ -19,10 +20,10 @@ namespace SchoolManagementASPBackend.Controllers.Teachers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<TeacherResponse>>>
-            GetAll()
+        public async Task<ActionResult<TeacherPaginationResponse>>
+            GetAll([FromQuery] PageQuery pageQuery)
         {
-            var response = await _service.GetAllAsync();
+            var response = await _service.GetAllAsync(pageQuery, HttpContext.RequestAborted);
 
             return Ok(response);
         }
@@ -36,11 +37,11 @@ namespace SchoolManagementASPBackend.Controllers.Teachers
         }
 
         [HttpGet("department/{departmentId:int}")]
-        public async Task<ActionResult<IReadOnlyList<TeacherResponse>>>
-            GetByDepartment(int departmentId)
+        public async Task<ActionResult<TeacherPaginationResponse>>
+            GetByDepartment([FromQuery] PageQuery pageQuery, int departmentId)
         {
             var response = await _service
-                .GetByDepartmentIdAsync(departmentId);
+                .GetByDepartmentIdAsync(pageQuery, departmentId, HttpContext.RequestAborted);
 
             return Ok(response);
         }

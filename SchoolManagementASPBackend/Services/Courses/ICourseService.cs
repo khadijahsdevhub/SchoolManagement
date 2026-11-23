@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.DTOs.Courses;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Courses
 {
@@ -6,7 +7,7 @@ namespace SchoolManagementASPBackend.Services.Courses
     {
         Task<CourseResponse> CreateAsync(CreateCourseRequest request);
 
-        Task<List<CourseResponse>> GetAllAsync();
+        Task<CoursePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
 
         Task<CourseResponse> GetByIdAsync(int id);
 

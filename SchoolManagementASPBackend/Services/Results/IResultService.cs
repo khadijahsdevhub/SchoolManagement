@@ -1,5 +1,6 @@
 ﻿
 using SchoolManagementASPBackend.DTOs.Results;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Results
 {
@@ -23,16 +24,20 @@ namespace SchoolManagementASPBackend.Services.Results
             int id, RejectResultRequest request,
             int adminUserId, CancellationToken ct);
 
-        Task<IReadOnlyList<ResultResponse>> GetTeacherResultsAsync(
+        Task<ResultPaginationResponse> GetTeacherResultsAsync(
+            PageQuery pageQuery,
             int userId, CancellationToken ct);
 
-        Task<IReadOnlyList<ResultResponse>> GetSubmittedResultsAsync(
+        Task<ResultPaginationResponse> GetSubmittedResultsAsync(
+            PageQuery pageQuery,
             CancellationToken ct);
 
-        Task<IReadOnlyList<ResultResponse>> GetMyResultsAsync(
+        Task<ResultPaginationResponse> GetMyResultsAsync(
+            PageQuery pageQuery,
             int userId, CancellationToken ct);
 
         Task<SemesterGpaResponse> GetSemesterGpaAsync(
+            PageQuery pageQuery,
             int userId, int semesterId, CancellationToken ct);
 
         Task<CgpaResponse> GetCgpaAsync(

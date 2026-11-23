@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.Models;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Enrollments
 {
@@ -17,11 +18,13 @@ namespace SchoolManagementASPBackend.Repositories.Enrollments
             int id, 
             CancellationToken cancellationToken);
 
-        Task<List<Enrollment>> GetByStudentIdAsync(
+        Task<(List<Enrollment> Items, int TotalCount)> GetByStudentIdAsync(
+            PageQuery pageQuery,
             int studentId,
             CancellationToken cancellationToken);
 
-        Task<List<Enrollment>> GetAllAsync(
+        Task<(List<Enrollment> Items, int TotalCount)> GetAllAsync(
+            PageQuery pageQuery,
             CancellationToken cancellationToken);
 
         Task<Enrollment> CreateAsync(

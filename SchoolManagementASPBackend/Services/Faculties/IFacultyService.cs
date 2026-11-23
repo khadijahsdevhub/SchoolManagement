@@ -8,7 +8,8 @@ namespace SchoolManagementASPBackend.Services.Faculties
             CreateFacultyRequest request,
             CancellationToken cancellationToken = default);
 
-        Task<IReadOnlyList<FacultyResponse>> GetAllAsync(
+        Task<FacultyPaginationResponse> GetAllAsync(
+            FacultyQueryParameters query,
             CancellationToken cancellationToken = default);
 
         Task<FacultyResponse> GetByIdAsync(

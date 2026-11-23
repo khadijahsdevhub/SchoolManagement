@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.CourseOfferings;
 using SchoolManagementASPBackend.Services.CourseOfferings;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.CourseOfferings
 {
@@ -29,9 +30,9 @@ namespace SchoolManagementASPBackend.Controllers.CourseOfferings
         }
 
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<CourseOfferingResponse>>> GetAll(CancellationToken cancellationToken)
+        public async Task<ActionResult<CourseOfferingPaginationResponse>> GetAll([FromQuery] PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            var courseOfferings = await _service.GetAllCourseOfferingsAsync(cancellationToken);
+            var courseOfferings = await _service.GetAllCourseOfferingsAsync(pageQuery, cancellationToken);
             return Ok(courseOfferings);
         }
 

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.AcademicSessions
 {
@@ -22,11 +23,21 @@ namespace SchoolManagementASPBackend.Repositories.AcademicSessions
             return academicSession;
         }
 
-        public async Task<List<AcademicSession>> GetAllAsync()
+        private static readonly PageSorting<AcademicSession> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["name"] = x => x.Name,
+                ["startDate"] = x => x.StartDate,
+                ["endDate"] = x => x.EndDate,
+            },
+            x => x.Id);
+
+        public async Task<(List<AcademicSession> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            return await _context.AcademicSessions
-                .OrderBy(a => a.StartDate)
-                .ToListAsync();
+            var query = _context.AcademicSessions;
+            return await Sorting.ReadAsync(
+                query, pageQuery, "startDate", cancellationToken);
         }
 
         public async Task<AcademicSession?> GetByIdAsync(int id)

@@ -3,6 +3,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.AcademicSessions;
 using System.Globalization;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.AcademicSessions
 {
@@ -40,11 +41,16 @@ namespace SchoolManagementASPBackend.Services.AcademicSessions
             return MapToResponse(createdSession);
         }
 
-        public async Task<List<AcademicSessionResponse>> GetAllAsync()
+        public async Task<AcademicSessionPaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            var sessions = await _repository.GetAllAsync();
+            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken);
 
-            return sessions.Select(MapToResponse).ToList();
+            var response = new AcademicSessionPaginationResponse
+            {
+                AcademicSessions = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<AcademicSessionResponse> GetByIdAsync(int id)

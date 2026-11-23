@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Programmes
 {
@@ -27,14 +28,28 @@ namespace SchoolManagementASPBackend.Repositories.Programmes
 
         }
 
-        public async Task<List<Programme>> GetAllAsync(CancellationToken cancellationToken)
-        {
-            return await _context.Programmes
-                .AsNoTracking()
-                .Include(p => p.Department)
-                .OrderBy(p => p.Name)
-                .ToListAsync(cancellationToken);
+        private static readonly PageSorting<Programme> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["name"] = x => x.Name,
+                ["code"] = x => x.Code,
+                ["studyType"] = x => x.StudyType,
+                ["degreeType"] = x => x.DegreeType,
+                ["durationInYears"] = x => x.DurationInYears,
+                ["departmentId"] = x => x.DepartmentId,
+                ["departmentName"] = x => x.Department.Name,
+                ["requiredCreditUnits"] = x => x.RequiredCreditUnits,
+            },
+            x => x.Id);
 
+        public async Task<(List<Programme> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
+        {
+            var query = _context.Programmes
+                .AsNoTracking()
+                .Include(p => p.Department);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "name", cancellationToken);
         }
 
         public async Task<Programme?> GetByIdAsync(int id, CancellationToken cancellationToken)

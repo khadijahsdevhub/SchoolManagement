@@ -1,11 +1,12 @@
 ﻿using SchoolManagementASPBackend.DTOs.CourseOfferings;
 using SchoolManagementASPBackend.Models;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.CourseOfferings
 {
     public interface ICourseOfferingRepository
     {
-        Task<List<CourseOffering>> GetAllCourseOfferingsAsync(CancellationToken cancellationToken);
+        Task<(List<CourseOffering> Items, int TotalCount)> GetAllCourseOfferingsAsync(PageQuery pageQuery, CancellationToken cancellationToken);
 
         Task<CourseOffering?> GetCourseOfferingByIdAsync(int id, CancellationToken cancellationToken);
         Task<CourseOffering> CreateCourseOfferingAsync(CourseOffering courseOffering, CancellationToken cancellationToken);

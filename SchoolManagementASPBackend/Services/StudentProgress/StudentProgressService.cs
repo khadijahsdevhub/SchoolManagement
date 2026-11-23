@@ -2,6 +2,7 @@
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Repositories.AcademicRecords;
 using SchoolManagementASPBackend.Services.AcademicRecords;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.StudentProgress;
 
@@ -15,7 +16,17 @@ public class StudentProgressService : IStudentProgressService
         _repository = repository;
     }
 
+    private static readonly PageSorting<OutstandingCourseResponse> OutstandingSorting = new(
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["courseCode"] = x => x.CourseCode,
+            ["courseName"] = x => x.CourseName,
+            ["status"] = x => x.Status,
+        },
+        x => x.CourseId);
+
     public async Task<StudentProgressResponse> GetProgressAsync(
+        PageQuery pageQuery,
         int studentId,
         CancellationToken cancellationToken)
     {
@@ -103,7 +114,6 @@ public class StudentProgressService : IStudentProgressService
                 }))
             .GroupBy(c => c.CourseId)
             .Select(g => g.First())
-            .OrderBy(c => c.CourseCode)
             .ToList();
 
         var standing =
@@ -118,7 +128,8 @@ public class StudentProgressService : IStudentProgressService
               inProgressCourses.Count == 0
             : null;
 
-        return new StudentProgressResponse
+        var (items, count) = OutstandingSorting.Read(outstanding, pageQuery, "courseCode");
+        var response = new StudentProgressResponse
         {
             StudentId = student.Id,
             MatricNumber = student.MatricNumber,
@@ -139,8 +150,10 @@ public class StudentProgressService : IStudentProgressService
             CompletedCourses = completedCourses,
             FailedCourses = failedCourses.Count,
             InProgressCourses = inProgressCourses.Count,
-            OutstandingCourses = outstanding,
+            OutstandingCourses = items,
             EligibleForGraduation = eligibleForGraduation
         };
+        response.SetPage(pageQuery, count);
+        return response;
     }
 }

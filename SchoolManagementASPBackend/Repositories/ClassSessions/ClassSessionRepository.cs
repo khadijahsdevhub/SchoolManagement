@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.ClassSessions
 {
@@ -23,10 +24,29 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
             return (await GetByIdAsync(session.Id, cancellationToken))!;
         }
 
-        public async Task<List<ClassSession>> GetAllAsync(
+        private static readonly PageSorting<ClassSession> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["topic"] = x => x.Topic,
+                ["startTime"] = x => x.StartTime,
+                ["endTime"] = x => x.EndTime,
+                ["courseOfferingId"] = x => x.CourseOfferingId,
+                ["courseName"] = x => x.CourseOffering.Course.Name,
+                ["teacherName"] = x => x.CourseOffering.Teacher.User.FirstName + " " + x.CourseOffering.Teacher.User.LastName,
+                ["semesterName"] = x => x.CourseOffering.Semester.Name,
+            },
+            x => x.Id);
+
+        public async Task<(List<ClassSession> Items, int TotalCount)> GetAllAsync(
+            PageQuery pageQuery,
             int? courseOfferingId,
             DateTime? from,
             DateTime? to,
+            bool isAdmin,
+            bool canViewAsTeacher,
+            bool canViewAsStudent,
+            int userId,
             CancellationToken cancellationToken)
         {
             var query = _context.ClassSessions
@@ -56,9 +76,14 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
                 query = query.Where(cs => cs.StartTime < to.Value);
             }
 
-            return await query
-                .OrderBy(cs => cs.StartTime)
-                .ToListAsync(cancellationToken);
+            if (!isAdmin)
+            {
+                query = query.Where(cs =>
+                    (canViewAsTeacher && cs.CourseOffering.Teacher.UserId == userId) ||
+                    (canViewAsStudent && cs.CourseOffering.Enrollments.Any(e => e.Student.UserId == userId)));
+            }
+
+            return await Sorting.ReadAsync(query, pageQuery, "startTime", cancellationToken);
         }
 
         public async Task<ClassSession?> GetByIdAsync(

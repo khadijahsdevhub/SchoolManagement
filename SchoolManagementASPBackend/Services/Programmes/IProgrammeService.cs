@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.DTOs.Programmes;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Programmes
 {
@@ -6,7 +7,7 @@ namespace SchoolManagementASPBackend.Services.Programmes
     {
         Task<ProgrammeResponse> CreateAsync(CreateProgrammeRequest request, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<ProgrammeResponse>> GetAllAsync(CancellationToken cancellationToken = default);
+        Task<ProgrammePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken = default);
 
         Task<ProgrammeResponse> GetByIdAsync(int id, CancellationToken cancellationToken);
 

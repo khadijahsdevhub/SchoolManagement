@@ -2,6 +2,7 @@
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Teachers
 {
@@ -32,27 +33,42 @@ namespace SchoolManagementASPBackend.Repositories.Teachers
                 .FirstOrDefaultAsync(t => t.UserId == userId);
         }
 
-        public async Task<List<Teacher>> GetAllAsync()
+        private static readonly PageSorting<Teacher> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["userId"] = x => x.UserId,
+                ["firstName"] = x => x.User.FirstName,
+                ["lastName"] = x => x.User.LastName,
+                ["email"] = x => x.User.Email,
+                ["departmentId"] = x => x.DepartmentId,
+                ["departmentName"] = x => x.Department.Name,
+                ["isActive"] = x => x.User.IsActive,
+                ["deactivatedAtUtc"] = x => x.User.DeactivatedAtUtc,
+            },
+            x => x.Id);
+
+        public async Task<(List<Teacher> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            return await _context.Teachers
+            var query = _context.Teachers
                 .AsNoTracking()
                 .Include(t => t.User)
-                .Include(t => t.Department)
-                .OrderBy(t => t.User.FirstName)
-                .ThenBy(t => t.User.LastName)
-                .ToListAsync();
+                .Include(t => t.Department);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "firstName", cancellationToken,
+                defaultSecondary: x => x.User.LastName);
         }
 
-        public async Task<List<Teacher>> GetByDepartmentIdAsync(int departmentId)
+        public async Task<(List<Teacher> Items, int TotalCount)> GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken)
         {
-            return await _context.Teachers
+            var query = _context.Teachers
                 .AsNoTracking()
                 .Include(t => t.User)
                 .Include(t => t.Department)
-                .Where(t => t.DepartmentId == departmentId)
-                .OrderBy(t => t.User.FirstName)
-                .ThenBy(t => t.User.LastName)
-                .ToListAsync();
+                .Where(t => t.DepartmentId == departmentId);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "firstName", cancellationToken,
+                defaultSecondary: x => x.User.LastName);
         }
 
 

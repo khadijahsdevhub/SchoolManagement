@@ -14,5 +14,8 @@ namespace SchoolManagementASPBackend.Services.Users
         Task<LoginResponse> LoginAsync(
             LoginRequest request,
             CancellationToken cancellationToken);
+
+        Task<CurrentUserResponse?> GetCurrentUserAsync(int userId,
+            CancellationToken cancellationToken);
     }
 }

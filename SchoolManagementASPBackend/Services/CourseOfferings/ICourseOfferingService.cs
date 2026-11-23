@@ -1,10 +1,11 @@
 ﻿using SchoolManagementASPBackend.DTOs.CourseOfferings;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.CourseOfferings
 {
     public interface ICourseOfferingService
     {
-        Task<IReadOnlyList<CourseOfferingResponse>> GetAllCourseOfferingsAsync(CancellationToken cancellationToken);
+        Task<CourseOfferingPaginationResponse> GetAllCourseOfferingsAsync(PageQuery pageQuery, CancellationToken cancellationToken);
 
         Task<CourseOfferingResponse> GetCourseOfferingByIdAsync(int id, CancellationToken cancellationToken);
 

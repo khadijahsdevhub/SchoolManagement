@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.Models;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Attendances
 {
@@ -30,7 +31,12 @@ namespace SchoolManagementASPBackend.Repositories.Attendances
         Task<List<Attendance>> GetByClassSessionAsync(
             int classSessionId, CancellationToken ct);
 
-        Task<List<Attendance>> GetByStudentAsync(
+        Task<(List<Attendance> Items, int TotalCount)> GetByClassSessionPageAsync(
+            PageQuery pageQuery,
+            int classSessionId, CancellationToken ct);
+
+        Task<(List<Attendance> Items, int TotalCount)> GetByStudentAsync(
+            PageQuery pageQuery,
             int studentId, CancellationToken ct);
 
         Task<List<Attendance>> GetByStudentAndOfferingAsync(

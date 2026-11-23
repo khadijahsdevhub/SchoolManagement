@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Enrollments
 {
@@ -44,21 +45,38 @@ namespace SchoolManagementASPBackend.Repositories.Enrollments
                 .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
         }
 
-        public async Task<List<Enrollment>> GetByStudentIdAsync(int studentId, CancellationToken cancellationToken)
+        public async Task<(List<Enrollment> Items, int TotalCount)> GetByStudentIdAsync(PageQuery pageQuery, int studentId, CancellationToken cancellationToken)
         {
-            return await WithDetails()
+            var query = WithDetails()
                 .AsNoTracking()
-                .Where(e => e.StudentId == studentId)
-                .OrderByDescending(e => e.EnrollmentDate)
-                .ToListAsync(cancellationToken);
+                .Where(e => e.StudentId == studentId);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "enrollmentDate", cancellationToken, defaultDescending: true);
         }
 
-        public async Task<List<Enrollment>> GetAllAsync(CancellationToken cancellationToken)
+        private static readonly PageSorting<Enrollment> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["studentId"] = x => x.StudentId,
+                ["matricNumber"] = x => x.Student.MatricNumber,
+                ["courseOfferingId"] = x => x.CourseOfferingId,
+                ["courseCode"] = x => x.CourseOffering.Course.Code,
+                ["courseName"] = x => x.CourseOffering.Course.Name,
+                ["semesterId"] = x => x.CourseOffering.SemesterId,
+                ["semesterName"] = x => x.CourseOffering.Semester.Name,
+                ["academicSessionName"] = x => x.CourseOffering.Semester.AcademicSession.Name,
+                ["enrollmentDate"] = x => x.EnrollmentDate,
+                ["status"] = x => x.Status,
+            },
+            x => x.Id);
+
+        public async Task<(List<Enrollment> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            return await WithDetails()
-                .AsNoTracking()
-                .OrderByDescending(e => e.EnrollmentDate)
-                .ToListAsync(cancellationToken);
+            var query = WithDetails()
+                .AsNoTracking();
+            return await Sorting.ReadAsync(
+                query, pageQuery, "enrollmentDate", cancellationToken, defaultDescending: true);
         }
 
         public async Task<Enrollment> CreateAsync(Enrollment enrollment, CancellationToken cancellationToken)

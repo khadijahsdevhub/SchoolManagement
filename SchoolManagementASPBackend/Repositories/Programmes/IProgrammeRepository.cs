@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.Models;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Programmes
 {
@@ -6,7 +7,7 @@ namespace SchoolManagementASPBackend.Repositories.Programmes
     {
         Task<Programme> CreateAsync(Programme programme, CancellationToken cancellationToken);
 
-        Task<List<Programme>> GetAllAsync(CancellationToken cancellationToken);
+        Task<(List<Programme> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
 
         Task<Programme?> GetByIdAsync(int id, CancellationToken cancellationToken);
 

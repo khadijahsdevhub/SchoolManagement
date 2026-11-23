@@ -1,5 +1,6 @@
 ﻿using SchoolManagementASPBackend.DTOs.Teachers;
 using SchoolManagementASPBackend.DTOs.Teachers.TeacherInvitations;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Teachers.TeachersInvitation
 {
@@ -12,23 +13,20 @@ namespace SchoolManagementASPBackend.Services.Teachers.TeachersInvitation
 
         Task<RegisterTeacherResponse> RegisterTeacherAsync(RegisterTeacherRequest request, CancellationToken cancellationToken = default);
 
-        Task<IReadOnlyList<TeacherInvitationListItemResponse>>
-        GetInvitationsAsync(
+        Task<TeacherInvitationPaginationResponse> GetInvitationsAsync(
+          PageQuery pageQuery,
           string? status = null,
           CancellationToken cancellationToken = default);
 
-        Task<TeacherInvitationListItemResponse>
-            GetInvitationByIdAsync(
+        Task<TeacherInvitationListItemResponse> GetInvitationByIdAsync(
                 int id,
                 CancellationToken cancellationToken = default);
 
-        Task<TeacherInvitationListItemResponse>
-            RevokeInvitationAsync(
+        Task<TeacherInvitationListItemResponse> RevokeInvitationAsync(
                 int id,
                 CancellationToken cancellationToken = default);
 
-        Task<TeacherInvitationResponse>
-            ResendInvitationAsync(
+        Task<TeacherInvitationResponse> ResendInvitationAsync(
                 int id,
                 int createdByUserId,
                 CancellationToken cancellationToken = default);

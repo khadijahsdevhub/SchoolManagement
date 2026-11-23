@@ -2,6 +2,7 @@
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Departments
 {
@@ -27,13 +28,24 @@ namespace SchoolManagementASPBackend.Repositories.Departments
                     cancellationToken);
         }
 
-        public async Task<List<Department>> GetAllAsync(CancellationToken cancellationToken)
+        private static readonly PageSorting<Department> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["name"] = x => x.Name,
+                ["code"] = x => x.Code,
+                ["facultyId"] = x => x.FacultyId,
+                ["facultyName"] = x => x.Faculty.Name,
+            },
+            x => x.Id);
+
+        public async Task<(List<Department> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            return await _context.Departments
+            var query = _context.Departments
                 .AsNoTracking()
-                .Include(d => d.Faculty)
-                .OrderBy(d => d.Name)
-                .ToListAsync(cancellationToken);
+                .Include(d => d.Faculty);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "name", cancellationToken);
         }
 
         public async Task<Department?> GetByIdAsync(int id, CancellationToken cancellationToken)

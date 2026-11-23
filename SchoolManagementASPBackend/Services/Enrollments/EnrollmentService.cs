@@ -5,6 +5,7 @@ using SchoolManagementASPBackend.DTOs.Enrollments;
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Enrollments;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Enrollments
 {
@@ -176,17 +177,22 @@ namespace SchoolManagementASPBackend.Services.Enrollments
             return MapToResponse(enrollment);
         }
 
-        public async Task<List<EnrollmentResponse>> GetMineAsync(
+        public async Task<EnrollmentPaginationResponse> GetMineAsync(
+            PageQuery pageQuery,
             int userId,
             CancellationToken cancellationToken)
         {
             var student = await GetStudentAsync(
                 userId, cancellationToken);
 
-            var enrollments = await _repository.GetByStudentIdAsync(
-                student.Id, cancellationToken);
+            var (items, count) = await _repository.GetByStudentIdAsync(pageQuery, student.Id, cancellationToken);
 
-            return enrollments.Select(MapToResponse).ToList();
+            var response = new EnrollmentPaginationResponse
+            {
+                Enrollments = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<EnrollmentResponse> GetByIdAsync(
@@ -207,13 +213,18 @@ namespace SchoolManagementASPBackend.Services.Enrollments
             return MapToResponse(enrollment);
         }
 
-        public async Task<List<EnrollmentResponse>> GetAllAsync(
+        public async Task<EnrollmentPaginationResponse> GetAllAsync(
+            PageQuery pageQuery,
             CancellationToken cancellationToken)
         {
-            var enrollments = await _repository.GetAllAsync(
-                cancellationToken);
+            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken);
 
-            return enrollments.Select(MapToResponse).ToList();
+            var response = new EnrollmentPaginationResponse
+            {
+                Enrollments = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         private async Task<Student> GetStudentAsync(

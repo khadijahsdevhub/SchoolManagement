@@ -1,5 +1,7 @@
 ﻿using SchoolManagementASPBackend.Models;
 
+using SchoolManagementASPBackend.DTOs.Faculties;
+
 namespace SchoolManagementASPBackend.Repositories.Faculties
 {
     public interface IFacultyRepository
@@ -8,7 +10,11 @@ namespace SchoolManagementASPBackend.Repositories.Faculties
             Faculty faculty,
             CancellationToken cancellationToken);
 
-        Task<List<Faculty>> GetAllAsync(
+        Task<(List<FacultyListItemResponse> Faculties, int TotalCount)> GetAllAsync(
+            int page,
+            int pageSize,
+            string sortBy,
+            bool sortDescending,
             CancellationToken cancellationToken);
 
         Task<Faculty?> GetByIdAsync(

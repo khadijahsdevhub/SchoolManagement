@@ -3,6 +3,7 @@ using SchoolManagementASPBackend.DTOs.Semesters;
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Semesters;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Semesters
 {
@@ -63,11 +64,16 @@ namespace SchoolManagementASPBackend.Services.Semesters
             return MapToResponse(created);
         }
 
-        public async Task<List<SemesterResponse>> GetAllAsync()
+        public async Task<SemesterPaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            var semesters = await _repository.GetAllAsync();
+            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken);
 
-            return semesters.Select(MapToResponse).ToList();
+            var response = new SemesterPaginationResponse
+            {
+                Semesters = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<SemesterResponse> GetByIdAsync(int id)

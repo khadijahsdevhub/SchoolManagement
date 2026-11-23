@@ -34,10 +34,11 @@ namespace SchoolManagementASPBackend.Controllers.Faculties
 
         [Authorize]
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<FacultyResponse>>>
-            GetFaculties()
+        public async Task<ActionResult<FacultyPaginationResponse>> GetFaculties(
+            [FromQuery] FacultyQueryParameters query)
         {
             var response = await _service.GetAllAsync(
+                query,
                 HttpContext.RequestAborted);
 
             return Ok(response);

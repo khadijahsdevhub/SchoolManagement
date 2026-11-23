@@ -1,5 +1,6 @@
 ﻿
 using SchoolManagementASPBackend.DTOs.Departments;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Departments
 {
@@ -9,7 +10,8 @@ namespace SchoolManagementASPBackend.Services.Departments
             CreateDepartmentRequest request,
             CancellationToken cancellationToken = default);
 
-        Task<IReadOnlyList<DepartmentResponse>> GetAllAsync(
+        Task<DepartmentPaginationResponse> GetAllAsync(
+            PageQuery pageQuery,
             CancellationToken cancellationToken = default);
 
         Task<DepartmentResponse> GetByIdAsync(

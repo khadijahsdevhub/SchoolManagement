@@ -1,8 +1,9 @@
-﻿
+﻿using SchoolManagementASPBackend.Paging;
+
 namespace SchoolManagementASPBackend.DTOs.StudentProgress
 {
 
-    public class StudentProgressResponse
+    public class StudentProgressResponse : PageMetadata
     {
         public int StudentId { get; set; }
         public string MatricNumber { get; set; } = "";

@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Semesters
 {
@@ -24,13 +25,27 @@ namespace SchoolManagementASPBackend.Repositories.Semesters
                 .FirstAsync(s => s.Id == semester.Id);
         }
 
-        public async Task<List<Semester>> GetAllAsync()
+        private static readonly PageSorting<Semester> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["name"] = x => x.Name,
+                ["startDate"] = x => x.StartDate,
+                ["endDate"] = x => x.EndDate,
+                ["enrollmentStartDate"] = x => x.EnrollmentStartDate,
+                ["enrollmentEndDate"] = x => x.EnrollmentEndDate,
+                ["academicSessionId"] = x => x.AcademicSessionId,
+                ["academicSessionName"] = x => x.AcademicSession.Name,
+            },
+            x => x.Id);
+
+        public async Task<(List<Semester> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            return await _context.Semesters
+            var query = _context.Semesters
                 .AsNoTracking()
-                .Include(s => s.AcademicSession)
-                .OrderBy(s => s.StartDate)
-                .ToListAsync();
+                .Include(s => s.AcademicSession);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "startDate", cancellationToken);
         }
 
         public async Task<Semester?> GetByIdAsync(int id)

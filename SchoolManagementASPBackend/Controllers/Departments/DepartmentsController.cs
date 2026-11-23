@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Departments;
 using SchoolManagementASPBackend.Services.Departments;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Departments
 {
@@ -29,11 +30,11 @@ namespace SchoolManagementASPBackend.Controllers.Departments
 
         [Authorize]
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<DepartmentResponse>>>
-            GetDepartments()
+        public async Task<ActionResult<DepartmentPaginationResponse>>
+            GetDepartments([FromQuery] PageQuery pageQuery)
         {
             var response = await _service.GetAllAsync(
-                HttpContext.RequestAborted);
+                pageQuery, HttpContext.RequestAborted);
 
             return Ok(response);
         }

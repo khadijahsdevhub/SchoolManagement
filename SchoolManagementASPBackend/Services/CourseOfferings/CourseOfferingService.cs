@@ -5,6 +5,7 @@ using SchoolManagementASPBackend.Repositories.CourseOfferings;
 using SchoolManagementASPBackend.Repositories.Courses;
 using SchoolManagementASPBackend.Repositories.Semesters;
 using SchoolManagementASPBackend.Repositories.Teachers;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.CourseOfferings
 {
@@ -22,13 +23,17 @@ namespace SchoolManagementASPBackend.Services.CourseOfferings
             _teacherRepository = teacherRepository;
             _semesterRepository = semesterRepository;
         }
-        public async Task<IReadOnlyList<CourseOfferingResponse>> GetAllCourseOfferingsAsync(CancellationToken cancellationToken = default)
+        public async Task<CourseOfferingPaginationResponse> GetAllCourseOfferingsAsync(PageQuery pageQuery, CancellationToken cancellationToken = default)
         {
 
-            var courseOfferings = await _courseOfferingRepository.GetAllCourseOfferingsAsync(cancellationToken);
-            return courseOfferings
-                .Select(MapToResponse)
-                .ToList();
+            var (items, count) = await _courseOfferingRepository.GetAllCourseOfferingsAsync(pageQuery, cancellationToken);
+
+            var response = new CourseOfferingPaginationResponse
+            {
+                CourseOfferings = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
         public async Task<CourseOfferingResponse> GetCourseOfferingByIdAsync(int id, CancellationToken cancellationToken)
         {

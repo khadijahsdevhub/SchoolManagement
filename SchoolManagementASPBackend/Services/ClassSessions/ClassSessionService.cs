@@ -3,6 +3,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.ClassSessions;
 using System.Security.Claims;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.ClassSessions
 {
@@ -50,7 +51,8 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
             return MapToResponse(created);
         }
 
-        public async Task<IReadOnlyList<ClassSessionResponse>> GetAllAsync(
+        public async Task<ClassSessionPaginationResponse> GetAllAsync(
+            PageQuery pageQuery,
             int? courseOfferingId,
             DateTime? from,
             DateTime? to,
@@ -68,21 +70,21 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
                 throw new ArgumentException(
                     "The 'to' date must be later than 'from'.");
 
-            var sessions = await _repository.GetAllAsync(
-                courseOfferingId, from, to, cancellationToken);
+            var isAdmin = user.IsInRole("SchoolAdmin");
+            var canViewAsTeacher = user.IsInRole("Teacher");
+            var canViewAsStudent = user.IsInRole("Student");
+            var userId = isAdmin ? 0 : GetUserId(user);
 
-            var visible = new List<ClassSession>();
+            var (items, count) = await _repository.GetAllAsync(
+                pageQuery, courseOfferingId, from, to, isAdmin,
+                canViewAsTeacher, canViewAsStudent, userId, cancellationToken);
 
-            foreach (var session in sessions)
+            var response = new ClassSessionPaginationResponse
             {
-                if (await CanViewAsync(
-                    session.CourseOfferingId, user, cancellationToken))
-                {
-                    visible.Add(session);
-                }
-            }
-
-            return visible.Select(MapToResponse).ToList();
+                ClassSessions = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<ClassSessionResponse> GetByIdAsync(

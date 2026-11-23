@@ -1,11 +1,12 @@
 ﻿using SchoolManagementASPBackend.Models;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Semesters
 {
     public interface ISemesterRepository
     {
         Task<Semester> CreateAsync(Semester semester);
-        Task<List<Semester>> GetAllAsync();
+        Task<(List<Semester> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
         Task<Semester?> GetByIdAsync(int id);
         Task<AcademicSession?> GetAcademicSessionByIdAsync(int academicSessionId);
         Task<bool> ExistsByNameAsync(

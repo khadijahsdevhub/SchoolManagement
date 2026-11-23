@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.ClassSessions;
 using SchoolManagementASPBackend.Services.ClassSessions;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.ClassSessions
 {
@@ -32,14 +33,14 @@ namespace SchoolManagementASPBackend.Controllers.ClassSessions
         }
 
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<ClassSessionResponse>>>
-            GetAll(
+        public async Task<ActionResult<ClassSessionPaginationResponse>> GetAll(
+                [FromQuery] PageQuery pageQuery,
                 [FromQuery] int? courseOfferingId,
                 [FromQuery] DateTime? from,
                 [FromQuery] DateTime? to)
         {
             var response = await _service.GetAllAsync(
-                courseOfferingId,
+                pageQuery, courseOfferingId,
                 from,
                 to,
                 User,

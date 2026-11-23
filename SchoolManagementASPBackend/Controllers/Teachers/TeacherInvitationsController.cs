@@ -4,6 +4,7 @@ using SchoolManagementASPBackend.DTOs.Teachers;
 using SchoolManagementASPBackend.DTOs.Teachers.TeacherInvitations;
 using SchoolManagementASPBackend.Services.Teachers.TeachersInvitation;
 using System.Security.Claims;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Teachers
 { 
@@ -47,12 +48,13 @@ namespace SchoolManagementASPBackend.Controllers.Teachers
 
 
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<TeacherInvitationListItemResponse>>> GetInvitationsAsync(
-        [FromQuery] string? status,
-        CancellationToken cancellationToken)
+        public async Task<ActionResult<TeacherInvitationPaginationResponse>> GetInvitationsAsync(
+            [FromQuery] PageQuery pageQuery,
+            [FromQuery] string? status,
+            CancellationToken cancellationToken)
         {
             var invitations = await _service.GetInvitationsAsync(
-                status, cancellationToken);
+                pageQuery, status, cancellationToken);
 
             return Ok(invitations);
         }

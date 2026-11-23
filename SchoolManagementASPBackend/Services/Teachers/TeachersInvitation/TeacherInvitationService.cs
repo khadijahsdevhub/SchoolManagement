@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using SchoolManagementASPBackend.Repositories.Teachers;
+using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.DTOs.Teachers;
 using SchoolManagementASPBackend.DTOs.Teachers.TeacherInvitations;
 using SchoolManagementASPBackend.Exceptions;
@@ -8,6 +9,7 @@ using SchoolManagementASPBackend.Services.Users;
 using SchoolManagementASPBackend.StudentApi.Data;
 using System.Security.Cryptography;
 using System.Text;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Teachers
 {
@@ -15,11 +17,16 @@ namespace SchoolManagementASPBackend.Services.Teachers
     {
         private readonly SchoolDbContext _context;
         private readonly IPasswordHasher _passwordHasher;
+        private readonly ITeacherInvitationRepository _invitationRepository;
 
-        public TeacherInvitationService(SchoolDbContext context, IPasswordHasher passwordHasher)
+        public TeacherInvitationService(
+            SchoolDbContext context,
+            IPasswordHasher passwordHasher,
+            ITeacherInvitationRepository invitationRepository)
         {
             _context = context;
             _passwordHasher = passwordHasher;
+            _invitationRepository = invitationRepository;
         }
 
         public async Task<TeacherInvitationResponse> CreateInvitationAsync(CreateTeacherInvitationRequest request, int createdByUserId,
@@ -193,8 +200,8 @@ namespace SchoolManagementASPBackend.Services.Teachers
         }
 
 
-        public async Task<IReadOnlyList<TeacherInvitationListItemResponse>>
-    GetInvitationsAsync(
+        public async Task<TeacherInvitationPaginationResponse> GetInvitationsAsync(
+        PageQuery pageQuery,
         string? status = null,
         CancellationToken cancellationToken = default)
         {
@@ -215,49 +222,14 @@ namespace SchoolManagementASPBackend.Services.Teachers
                 requestedStatus = parsedStatus;
             }
 
-            var query = _context.TeacherInvitations
-                .AsNoTracking()
-                .Include(i => i.Department)
-                .AsQueryable();
-
-            if (requestedStatus.HasValue)
-            {
-                query = requestedStatus.Value switch
-                {
-                    TeacherInvitationStatus.Pending =>
-                        query.Where(i =>
-                            i.Status == TeacherInvitationStatus.Pending &&
-                            i.ExpiresAtUtc > now),
-
-                    TeacherInvitationStatus.Accepted =>
-                        query.Where(i =>
-                            i.Status == TeacherInvitationStatus.Accepted),
-
-                    TeacherInvitationStatus.Expired =>
-                        query.Where(i =>
-                            i.Status == TeacherInvitationStatus.Expired ||
-                            (i.Status == TeacherInvitationStatus.Pending &&
-                             i.ExpiresAtUtc <= now)),
-
-                    TeacherInvitationStatus.Revoked =>
-                        query.Where(i =>
-                            i.Status == TeacherInvitationStatus.Revoked),
-
-                    _ => query
-                };
-            }
-
-            var invitations = await query
-                .OrderByDescending(i => i.CreatedAtUtc)
-                .ToListAsync(cancellationToken);
-
-            return invitations
-                .Select(i => MapInvitation(i, now))
-                .ToList();
+            var (invitations, count) = await _invitationRepository.GetPageAsync(
+                pageQuery, requestedStatus, now, cancellationToken);
+            var response = new TeacherInvitationPaginationResponse { TeacherInvitations = invitations };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
-        public async Task<TeacherInvitationListItemResponse>
-    GetInvitationByIdAsync(
+        public async Task<TeacherInvitationListItemResponse> GetInvitationByIdAsync(
         int id,
         CancellationToken cancellationToken = default)
         {
@@ -276,8 +248,7 @@ namespace SchoolManagementASPBackend.Services.Teachers
             return MapInvitation(invitation, DateTime.UtcNow);
         }
 
-        public async Task<TeacherInvitationListItemResponse>
-    RevokeInvitationAsync(
+        public async Task<TeacherInvitationListItemResponse> RevokeInvitationAsync(
         int id,
         CancellationToken cancellationToken = default)
         {
@@ -312,8 +283,7 @@ namespace SchoolManagementASPBackend.Services.Teachers
             return await GetInvitationByIdAsync(id, cancellationToken);
         }
 
-        public async Task<TeacherInvitationResponse>
-    ResendInvitationAsync(
+        public async Task<TeacherInvitationResponse> ResendInvitationAsync(
         int id,
         int createdByUserId,
         CancellationToken cancellationToken = default)

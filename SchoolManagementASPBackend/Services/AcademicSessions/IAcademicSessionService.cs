@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.DTOs.AcademicSessions;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.AcademicSessions
 {
@@ -7,7 +8,7 @@ namespace SchoolManagementASPBackend.Services.AcademicSessions
         Task<AcademicSessionResponse> CreateAsync(
             CreateAcademicSessionRequest request);
 
-        Task<List<AcademicSessionResponse>> GetAllAsync();
+        Task<AcademicSessionPaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
 
         Task<AcademicSessionResponse> GetByIdAsync(int id);
 

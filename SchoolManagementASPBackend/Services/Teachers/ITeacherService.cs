@@ -1,15 +1,17 @@
 ﻿using SchoolManagementASPBackend.DTOs.Teachers;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Teachers
 {
     public interface ITeacherService
     {
-        Task<IReadOnlyList<TeacherResponse>> GetAllAsync();
+        Task<TeacherPaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
 
         Task<TeacherResponse> GetByIdAsync(int id);
 
-        Task<IReadOnlyList<TeacherResponse>> GetByDepartmentIdAsync(
-            int departmentId);
+        Task<TeacherPaginationResponse> GetByDepartmentIdAsync(
+            PageQuery pageQuery,
+            int departmentId, CancellationToken cancellationToken);
 
         Task<TeacherResponse> UpdateAsync(
             int id,

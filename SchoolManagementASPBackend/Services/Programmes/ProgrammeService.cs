@@ -3,6 +3,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Departments;
 using SchoolManagementASPBackend.Repositories.Programmes;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Programmes
 {
@@ -35,13 +36,18 @@ namespace SchoolManagementASPBackend.Services.Programmes
             _departmentRepository = departmentRepository;
         }
 
-        public async Task<IReadOnlyList<ProgrammeResponse>> GetAllAsync(
+        public async Task<ProgrammePaginationResponse> GetAllAsync(
+            PageQuery pageQuery,
             CancellationToken cancellationToken)
         {
-            var programmes = await _programmeRepository.GetAllAsync(
-                cancellationToken);
+            var (items, count) = await _programmeRepository.GetAllAsync(pageQuery, cancellationToken);
 
-            return programmes.Select(MapToResponse).ToList();
+            var response = new ProgrammePaginationResponse
+            {
+                Programmes = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<ProgrammeResponse> GetByIdAsync(

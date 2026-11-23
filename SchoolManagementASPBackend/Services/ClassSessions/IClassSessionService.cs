@@ -1,5 +1,6 @@
 ﻿using SchoolManagementASPBackend.DTOs.ClassSessions;
 using System.Security.Claims;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.ClassSessions
 {
@@ -10,7 +11,8 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
             ClaimsPrincipal user,
             CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<ClassSessionResponse>> GetAllAsync(
+        Task<ClassSessionPaginationResponse> GetAllAsync(
+            PageQuery pageQuery,
             int? courseOfferingId,
             DateTime? from,
             DateTime? to,

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Semesters;
 using SchoolManagementASPBackend.Services.Semesters;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Semesters
 {
@@ -31,9 +32,9 @@ namespace SchoolManagementASPBackend.Controllers.Semesters
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<SemesterResponse>>> GetAll()
+        public async Task<ActionResult<SemesterPaginationResponse>> GetAll([FromQuery] PageQuery pageQuery)
         {
-            var semesters = await _service.GetAllAsync();
+            var semesters = await _service.GetAllAsync(pageQuery, HttpContext.RequestAborted);
             return Ok(semesters);
         }
 

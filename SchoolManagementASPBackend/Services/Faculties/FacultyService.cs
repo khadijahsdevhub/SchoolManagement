@@ -52,13 +52,34 @@ namespace SchoolManagementASPBackend.Services.Faculties
             return MapResponse(created);
         }
 
-        public async Task<IReadOnlyList<FacultyResponse>> GetAllAsync(
+        public async Task<FacultyPaginationResponse> GetAllAsync(
+            FacultyQueryParameters query,
             CancellationToken cancellationToken = default)
         {
-            var faculties = await _repository.GetAllAsync(
-                cancellationToken);
+            if (query.Page < 1)
+                throw new ArgumentException("Page number must be greater than zero.");
 
-            return faculties.Select(MapResponse).ToList();
+            if (query.PageSize < 1 || query.PageSize > 100)
+                throw new ArgumentException("Page size must be between 1 and 100.");
+
+            var sortBy = string.IsNullOrWhiteSpace(query.SortBy)
+                ? "name"
+                : query.SortBy.ToLowerInvariant();
+
+            if (sortBy is not ("name" or "code" or "departmentcount" or "teachercount" or "studentcount"))
+                throw new ArgumentException("SortBy must be name, code, departmentCount, teacherCount, or studentCount.");
+
+            var (faculties, totalCount) = await _repository.GetAllAsync(
+                query.Page, query.PageSize, sortBy, query.SortDescending, cancellationToken);
+
+            return new FacultyPaginationResponse
+            {
+                Page = query.Page,
+                PageSize = query.PageSize,
+                TotalCount = totalCount,
+                TotalPages = (int)Math.Ceiling((double)totalCount / query.PageSize),
+                Faculties = faculties
+            };
         }
 
         public async Task<FacultyResponse> GetByIdAsync(

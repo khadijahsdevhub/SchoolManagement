@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.AcademicSessions;
 using SchoolManagementASPBackend.Services.AcademicSessions;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.AcademicSessions
 {
@@ -26,9 +27,9 @@ namespace SchoolManagementASPBackend.Controllers.AcademicSessions
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<AcademicSessionResponse>>> GetAll()
+        public async Task<ActionResult<AcademicSessionPaginationResponse>> GetAll([FromQuery] PageQuery pageQuery)
         {
-            var courses = await _service.GetAllAsync();
+            var courses = await _service.GetAllAsync(pageQuery, HttpContext.RequestAborted);
 
             return Ok(courses);
         }

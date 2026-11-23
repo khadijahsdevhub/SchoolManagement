@@ -1,4 +1,5 @@
 ﻿using SchoolManagementASPBackend.Models;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Teachers
 {
@@ -8,9 +9,9 @@ namespace SchoolManagementASPBackend.Repositories.Teachers
 
         Task<Teacher?> GetByUserIdAsync(int userId);
 
-        Task<List<Teacher>> GetAllAsync();
+        Task<(List<Teacher> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
 
-        Task<List<Teacher>> GetByDepartmentIdAsync(int departmentId);
+        Task<(List<Teacher> Items, int TotalCount)> GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken);
 
         Task<Teacher> UpdateAsync(Teacher teacher);
 

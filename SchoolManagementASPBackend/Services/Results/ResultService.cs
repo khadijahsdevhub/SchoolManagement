@@ -4,6 +4,7 @@ using SchoolManagementASPBackend.DTOs.Results;
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Results;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Results
 {
@@ -306,21 +307,30 @@ namespace SchoolManagementASPBackend.Services.Results
             return Map(result);
         }
 
-        public async Task<IReadOnlyList<ResultResponse>>
-            GetTeacherResultsAsync(int userId, CancellationToken ct)
+        public async Task<ResultPaginationResponse>
+            GetTeacherResultsAsync(PageQuery pageQuery, int userId, CancellationToken ct)
         {
-            var results = await _repository.GetTeacherResultsAsync(
-                userId, ct);
+            var (items, count) = await _repository.GetTeacherResultsAsync(pageQuery, userId, ct);
 
-            return results.Select(Map).ToList();
+            var response = new ResultPaginationResponse
+            {
+                Results = items.Select(Map).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
-        public async Task<IReadOnlyList<ResultResponse>>
-            GetSubmittedResultsAsync(CancellationToken ct)
+        public async Task<ResultPaginationResponse>
+            GetSubmittedResultsAsync(PageQuery pageQuery, CancellationToken ct)
         {
-            var results = await _repository.GetSubmittedResultsAsync(ct);
+            var (items, count) = await _repository.GetSubmittedResultsAsync(pageQuery, ct);
 
-            return results.Select(Map).ToList();
+            var response = new ResultPaginationResponse
+            {
+                Results = items.Select(Map).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         private async Task<int> GetStudentIdAsync(
@@ -336,52 +346,42 @@ namespace SchoolManagementASPBackend.Services.Results
             return studentId.Value;
         }
 
-        public async Task<IReadOnlyList<ResultResponse>>
-            GetMyResultsAsync(int userId, CancellationToken ct)
+        public async Task<ResultPaginationResponse>
+            GetMyResultsAsync(PageQuery pageQuery, int userId, CancellationToken ct)
         {
             var studentId = await GetStudentIdAsync(userId, ct);
 
-            var results = await _repository.GetStudentPublishedResultsAsync(
-                studentId, ct);
+            var (items, count) = await _repository.GetStudentPublishedResultsPageAsync(pageQuery, studentId, ct);
 
-            return results.Select(Map).ToList();
+            var response = new ResultPaginationResponse
+            {
+                Results = items.Select(Map).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<SemesterGpaResponse> GetSemesterGpaAsync(
+            PageQuery pageQuery,
             int userId, int semesterId, CancellationToken ct)
         {
             ValidateId(semesterId);
 
             var studentId = await GetStudentIdAsync(userId, ct);
 
-            var allEnrollments =
-                await _repository.GetStudentEnrollmentsAsync(studentId, ct);
+            var semesterEnrollments =
+                await _repository.GetStudentEnrollmentsAsync(studentId, ct, semesterId);
 
-            var eligibleEnrollments = allEnrollments
-                .Where(e =>
-                    e.CourseOffering.SemesterId == semesterId &&
-                    e.Status != EnrollmentStatuses.Dropped)
+            var eligibleEnrollments = semesterEnrollments
+                .Where(e => e.Status != EnrollmentStatuses.Dropped)
                 .ToList();
 
             if (eligibleEnrollments.Count == 0)
                 throw new ResourceNotFoundException(
                     "No eligible enrollments found for this semester.");
 
-            var publishedResults =
-                await _repository.GetStudentPublishedResultsAsync(
-                    studentId, ct);
-
-            var results = publishedResults
-                .Where(r =>
-                    r.Enrollment.CourseOffering.SemesterId == semesterId)
-                .ToList();
-
-            var totalUnits = results.Sum(
-                r => r.Enrollment.CourseOffering.Course.CreditUnits);
-
-            var weightedPoints = results.Sum(
-                r => r.GradePoint *
-                     r.Enrollment.CourseOffering.Course.CreditUnits);
+            var (publishedCount, totalUnits, weightedPoints) =
+                await _repository.GetPublishedSemesterTotalsAsync(studentId, semesterId, ct);
 
             var gpa = totalUnits == 0
                 ? 0m
@@ -389,16 +389,20 @@ namespace SchoolManagementASPBackend.Services.Results
                     (decimal)weightedPoints / totalUnits,
                     2, MidpointRounding.AwayFromZero);
 
-            return new SemesterGpaResponse
+            var (items, count) = await _repository.GetStudentPublishedResultsPageAsync(
+                pageQuery, studentId, ct, semesterId);
+            var response = new SemesterGpaResponse
             {
                 SemesterId = semesterId,
                 SemesterName =
                     eligibleEnrollments[0].CourseOffering.Semester.Name,
                 TotalCreditUnits = totalUnits,
                 Gpa = gpa,
-                IsComplete = results.Count == eligibleEnrollments.Count,
-                Results = results.Select(Map).ToList()
+                IsComplete = publishedCount == eligibleEnrollments.Count,
+                Results = items.Select(Map).ToList()
             };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<CgpaResponse> GetCgpaAsync(

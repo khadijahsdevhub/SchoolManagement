@@ -2,6 +2,7 @@
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Attendances;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Attendances
 {
@@ -154,8 +155,7 @@ namespace SchoolManagementASPBackend.Services.Attendances
             return MapToResponse(saved!);
         }
 
-        public async Task<IReadOnlyList<AttendanceResponse>>
-            MarkBulkAsync(
+        public async Task<IReadOnlyList<AttendanceResponse>> MarkBulkAsync(
                 BulkAttendanceRequest request,
                 int userId,
                 bool isAdmin,
@@ -258,8 +258,8 @@ namespace SchoolManagementASPBackend.Services.Attendances
             return MapToResponse(attendance);
         }
 
-        public async Task<IReadOnlyList<AttendanceResponse>>
-            GetByClassSessionAsync(
+        public async Task<AttendancePaginationResponse> GetByClassSessionAsync(
+                PageQuery pageQuery,
                 int classSessionId,
                 int userId,
                 bool isAdmin,
@@ -271,15 +271,18 @@ namespace SchoolManagementASPBackend.Services.Attendances
             await AuthorizeTeacherAsync(
                 session, userId, isAdmin, ct);
 
-            var records =
-                await _repository.GetByClassSessionAsync(
-                    classSessionId, ct);
+            var (items, count) = await _repository.GetByClassSessionPageAsync(pageQuery, classSessionId, ct);
 
-            return records.Select(MapToResponse).ToList();
+            var response = new AttendancePaginationResponse
+            {
+                Attendances = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
-        public async Task<IReadOnlyList<AttendanceResponse>>
-            GetMyAttendanceAsync(
+        public async Task<AttendancePaginationResponse> GetMyAttendanceAsync(
+                PageQuery pageQuery,
                 int userId, CancellationToken ct)
         {
             var studentId =
@@ -290,10 +293,14 @@ namespace SchoolManagementASPBackend.Services.Attendances
                 throw new ResourceNotFoundException(
                     "Student profile not found.");
 
-            var records = await _repository.GetByStudentAsync(
-                studentId.Value, ct);
+            var (items, count) = await _repository.GetByStudentAsync(pageQuery, studentId.Value, ct);
 
-            return records.Select(MapToResponse).ToList();
+            var response = new AttendancePaginationResponse
+            {
+                Attendances = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<AttendanceSummaryResponse> GetSummaryAsync(

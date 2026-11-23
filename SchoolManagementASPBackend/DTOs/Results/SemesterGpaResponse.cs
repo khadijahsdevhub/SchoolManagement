@@ -1,7 +1,8 @@
-﻿
+﻿using SchoolManagementASPBackend.Paging;
+
 namespace SchoolManagementASPBackend.DTOs.Results
 {
-    public class SemesterGpaResponse
+    public class SemesterGpaResponse : PageMetadata
     {
         public int SemesterId { get; set; }
         public string SemesterName { get; set; } = null!;

@@ -1,6 +1,7 @@
-﻿namespace SchoolManagementASPBackend.DTOs.Transcripts
+﻿using SchoolManagementASPBackend.Paging;
+namespace SchoolManagementASPBackend.DTOs.Transcripts
 {
-    public class TranscriptResponse
+    public class TranscriptResponse : PageMetadata
     {
         public int StudentId { get; set; }
         public string MatricNumber { get; set; } = "";

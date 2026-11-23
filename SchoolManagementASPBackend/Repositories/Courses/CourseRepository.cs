@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.Courses
 {
@@ -24,12 +25,24 @@ namespace SchoolManagementASPBackend.Repositories.Courses
         }
 
 
-        public async Task<List<Course>> GetAllAsync()
+        private static readonly PageSorting<Course> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["name"] = x => x.Name,
+                ["code"] = x => x.Code,
+                ["creditUnits"] = x => x.CreditUnits,
+                ["departmentId"] = x => x.DepartmentId,
+                ["departmentName"] = x => x.Department.Name,
+            },
+            x => x.Id);
+
+        public async Task<(List<Course> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            return await _context.Courses
-                .Include(c => c.Department)
-                .OrderBy(c => c.Name)
-                .ToListAsync();
+            var query = _context.Courses
+                .Include(c => c.Department);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "name", cancellationToken);
         }
 
         public async Task<Course?> GetByIdAsync(int id)

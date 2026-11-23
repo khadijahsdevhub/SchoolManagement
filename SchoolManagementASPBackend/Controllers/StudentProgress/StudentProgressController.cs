@@ -6,6 +6,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Repositories.AcademicRecords;
 using SchoolManagementASPBackend.Services.StudentProgress;
 using System.Security.Claims;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.StudentProgress;
 
@@ -28,6 +29,7 @@ public class StudentProgressController : ControllerBase
     [HttpGet("me")]
     [Authorize(Roles = "Student")]
     public async Task<ActionResult<StudentProgressResponse>> GetMine(
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
         var userIdValue =
@@ -46,7 +48,7 @@ public class StudentProgressController : ControllerBase
                 "Student profile not found.");
 
         var response = await _service.GetProgressAsync(
-            studentId.Value, cancellationToken);
+            pageQuery, studentId.Value, cancellationToken);
 
         return Ok(response);
     }
@@ -55,11 +57,12 @@ public class StudentProgressController : ControllerBase
     [Authorize(Roles = "SchoolAdmin")]
     public async Task<ActionResult<StudentProgressResponse>>
         GetByStudent(
+            [FromQuery] PageQuery pageQuery,
             int studentId,
             CancellationToken cancellationToken)
     {
         var response = await _service.GetProgressAsync(
-            studentId, cancellationToken);
+            pageQuery, studentId, cancellationToken);
 
         return Ok(response);
     }

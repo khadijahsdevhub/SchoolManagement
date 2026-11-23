@@ -284,6 +284,20 @@ namespace SchoolManagementASPBackend.Services.Users
             return MapStudentResponse(created);
         }
 
+        public Task<CurrentUserResponse?> GetCurrentUserAsync(
+    int userId,
+    CancellationToken cancellationToken)
+        {
+            return _context.Set<User>()
+                .Where(user => user.Id == userId && user.IsActive)
+                .Select(user => new CurrentUserResponse
+                {
+                    FirstName = user.FirstName,
+                    LastName = user.LastName
+                })
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
         public StudentResponse MapStudentResponse(Student student)
         {
             // Mapping Student to Student response

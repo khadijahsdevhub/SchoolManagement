@@ -2,6 +2,7 @@
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.CourseOfferings
 {
@@ -12,17 +13,29 @@ namespace SchoolManagementASPBackend.Repositories.CourseOfferings
         {
             _context = context;
         }
-        public async Task<List<CourseOffering>> GetAllCourseOfferingsAsync(CancellationToken cancellationToken)
+        private static readonly PageSorting<CourseOffering> Sorting = new(
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["id"] = x => x.Id,
+                ["courseId"] = x => x.CourseId,
+                ["courseName"] = x => x.Course.Name,
+                ["teacherId"] = x => x.TeacherId,
+                ["teacherName"] = x => x.Teacher.User.FirstName + " " + x.Teacher.User.LastName,
+                ["semesterId"] = x => x.SemesterId,
+                ["semesterName"] = x => x.Semester.Name,
+            },
+            x => x.Id);
+
+        public async Task<(List<CourseOffering> Items, int TotalCount)> GetAllCourseOfferingsAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-           return await _context.CourseOfferings
+            var query = _context.CourseOfferings
                 .AsNoTracking()
                 .Include(co => co.Course)
                 .Include(co => co.Teacher)
                 .ThenInclude(t => t.User)
-                .Include(co => co.Semester)
-                .OrderBy(co => co.Course.Name)
-                .ToListAsync(cancellationToken);
-
+                .Include(co => co.Semester);
+            return await Sorting.ReadAsync(
+                query, pageQuery, "courseName", cancellationToken);
         }
 
         public async Task<CourseOffering?> GetCourseOfferingByIdAsync(int id, CancellationToken cancellationToken)

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Enrollments;
 using SchoolManagementASPBackend.Services.Enrollments;
 using System.Security.Claims;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Enrollments
 {
@@ -34,10 +35,10 @@ namespace SchoolManagementASPBackend.Controllers.Enrollments
 
         [Authorize(Roles = "Student")]
         [HttpGet("mine")]
-        public async Task<ActionResult<List<EnrollmentResponse>>> GetMine()
+        public async Task<ActionResult<EnrollmentPaginationResponse>> GetMine([FromQuery] PageQuery pageQuery)
         {
             var response = await _service.GetMineAsync(
-                GetAuthenticatedUserId(),
+                pageQuery, GetAuthenticatedUserId(),
                 HttpContext.RequestAborted);
 
             return Ok(response);
@@ -71,10 +72,10 @@ namespace SchoolManagementASPBackend.Controllers.Enrollments
 
         [Authorize(Roles = "SchoolAdmin")]
         [HttpGet]
-        public async Task<ActionResult<List<EnrollmentResponse>>> GetAll()
+        public async Task<ActionResult<EnrollmentPaginationResponse>> GetAll([FromQuery] PageQuery pageQuery)
         {
             var response = await _service.GetAllAsync(
-                HttpContext.RequestAborted);
+                pageQuery, HttpContext.RequestAborted);
 
             return Ok(response);
         }

@@ -2,6 +2,7 @@
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Teachers;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Services.Teachers
 {
@@ -14,11 +15,16 @@ namespace SchoolManagementASPBackend.Services.Teachers
             _teacherRepository = teacherRepository;
         }
 
-        public async Task<IReadOnlyList<TeacherResponse>> GetAllAsync()
+        public async Task<TeacherPaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
         {
-            var teachers = await _teacherRepository.GetAllAsync();
+            var (items, count) = await _teacherRepository.GetAllAsync(pageQuery, cancellationToken);
 
-            return teachers.Select(MapToResponse).ToList();
+            var response = new TeacherPaginationResponse
+            {
+                Teachers = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<TeacherResponse> GetByIdAsync(int id)
@@ -36,8 +42,8 @@ namespace SchoolManagementASPBackend.Services.Teachers
             return MapToResponse(teacher);
         }
 
-        public async Task<IReadOnlyList<TeacherResponse>>
-            GetByDepartmentIdAsync(int departmentId)
+        public async Task<TeacherPaginationResponse>
+            GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken)
         {
             ValidateId(departmentId);
 
@@ -48,10 +54,14 @@ namespace SchoolManagementASPBackend.Services.Teachers
                     "Department not found.");
             }
 
-            var teachers = await _teacherRepository
-                .GetByDepartmentIdAsync(departmentId);
+            var (items, count) = await _teacherRepository.GetByDepartmentIdAsync(pageQuery, departmentId, cancellationToken);
 
-            return teachers.Select(MapToResponse).ToList();
+            var response = new TeacherPaginationResponse
+            {
+                Teachers = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<TeacherResponse> UpdateAsync(

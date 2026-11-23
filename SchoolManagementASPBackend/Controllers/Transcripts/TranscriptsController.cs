@@ -6,6 +6,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Repositories.AcademicRecords;
 using SchoolManagementASPBackend.Services.Transcripts;
 using System.Security.Claims;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Transcripts;
 
@@ -28,13 +29,14 @@ public class TranscriptsController : ControllerBase
     [HttpGet("me")]
     [Authorize(Roles = "Student")]
     public async Task<ActionResult<TranscriptResponse>> GetMine(
+        [FromQuery] PageQuery pageQuery,
         CancellationToken cancellationToken)
     {
         var studentId = await GetCurrentStudentIdAsync(
             cancellationToken);
 
         var response = await _service.GetTranscriptAsync(
-            studentId, cancellationToken);
+            pageQuery, studentId, cancellationToken);
 
         return Ok(response);
     }
@@ -42,25 +44,27 @@ public class TranscriptsController : ControllerBase
     [HttpGet("students/{studentId:int}")]
     [Authorize(Roles = "SchoolAdmin")]
     public async Task<ActionResult<TranscriptResponse>> GetByStudent(
+        [FromQuery] PageQuery pageQuery,
         int studentId,
         CancellationToken cancellationToken)
     {
         var response = await _service.GetTranscriptAsync(
-            studentId, cancellationToken);
+            pageQuery, studentId, cancellationToken);
 
         return Ok(response);
     }
 
     [HttpGet("students/{studentId:int}/semesters/{semesterId:int}")]
     [Authorize(Roles = "SchoolAdmin")]
-    public async Task<ActionResult<TranscriptSemesterResponse>>
+    public async Task<ActionResult<TranscriptSemesterPageResponse>>
         GetSemester(
+            [FromQuery] PageQuery pageQuery,
             int studentId,
             int semesterId,
             CancellationToken cancellationToken)
     {
         var response = await _service.GetSemesterTranscriptAsync(
-            studentId, semesterId, cancellationToken);
+            pageQuery, studentId, semesterId, cancellationToken);
 
         return Ok(response);
     }

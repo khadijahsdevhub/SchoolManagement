@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Results;
 using SchoolManagementASPBackend.Services.Results;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Results
 {
@@ -72,20 +73,20 @@ namespace SchoolManagementASPBackend.Controllers.Results
         // TEACHER: View assigned results
         [Authorize(Roles = "Teacher")]
         [HttpGet("teacher")]
-        public async Task<ActionResult<IReadOnlyList<ResultResponse>>>
-            GetTeacherResults(CancellationToken ct)
+        public async Task<ActionResult<ResultPaginationResponse>>
+            GetTeacherResults([FromQuery] PageQuery pageQuery, CancellationToken ct)
         {
             return Ok(await _service.GetTeacherResultsAsync(
-                CurrentUserId(), ct));
+                pageQuery, CurrentUserId(), ct));
         }
 
         // SCHOOL ADMIN: View submitted results
         [Authorize(Roles = "SchoolAdmin")]
         [HttpGet("submitted")]
-        public async Task<ActionResult<IReadOnlyList<ResultResponse>>>
-            GetSubmitted(CancellationToken ct)
+        public async Task<ActionResult<ResultPaginationResponse>>
+            GetSubmitted([FromQuery] PageQuery pageQuery, CancellationToken ct)
         {
-            return Ok(await _service.GetSubmittedResultsAsync(ct));
+            return Ok(await _service.GetSubmittedResultsAsync(pageQuery, ct));
         }
 
         // SCHOOL ADMIN: Approve and publish
@@ -113,21 +114,21 @@ namespace SchoolManagementASPBackend.Controllers.Results
         // STUDENT: View own published results
         [Authorize(Roles = "Student")]
         [HttpGet("my")]
-        public async Task<ActionResult<IReadOnlyList<ResultResponse>>>
-            GetMyResults(CancellationToken ct)
+        public async Task<ActionResult<ResultPaginationResponse>>
+            GetMyResults([FromQuery] PageQuery pageQuery, CancellationToken ct)
         {
             return Ok(await _service.GetMyResultsAsync(
-                CurrentUserId(), ct));
+                pageQuery, CurrentUserId(), ct));
         }
 
         // STUDENT: Semester GPA
         [Authorize(Roles = "Student")]
         [HttpGet("my/semesters/{semesterId:int}/gpa")]
         public async Task<ActionResult<SemesterGpaResponse>>
-            GetSemesterGpa(int semesterId, CancellationToken ct)
+            GetSemesterGpa([FromQuery] PageQuery pageQuery, int semesterId, CancellationToken ct)
         {
             return Ok(await _service.GetSemesterGpaAsync(
-                CurrentUserId(), semesterId, ct));
+                pageQuery, CurrentUserId(), semesterId, ct));
         }
 
         // STUDENT: CGPA

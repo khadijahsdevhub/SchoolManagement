@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
+using SchoolManagementASPBackend.DTOs.Faculties;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Faculties;
 using SchoolManagementASPBackend.StudentApi.Data;
@@ -26,13 +27,52 @@ namespace SchoolManagementASPBackend.Repositories.Faculties
             return faculty;
         }
 
-        public async Task<List<Faculty>> GetAllAsync(
+        public async Task<(List<FacultyListItemResponse> Faculties, int TotalCount)> GetAllAsync(
+            int page,
+            int pageSize,
+            string sortBy,
+            bool sortDescending,
             CancellationToken cancellationToken)
         {
-            return await _context.Faculties
+            var totalCount = await _context.Faculties.CountAsync(cancellationToken);
+            var offset = (page - 1L) * pageSize;
+            if (offset >= totalCount)
+                return (new List<FacultyListItemResponse>(), totalCount);
+
+            var query = _context.Faculties
                 .AsNoTracking()
-                .OrderBy(f => f.Name)
+                .Select(f => new FacultyListItemResponse
+                {
+                    Id = f.Id,
+                    Name = f.Name,
+                    Code = f.Code,
+                    DepartmentCount = f.Departments.Count,
+                    TeacherCount = f.Departments.SelectMany(d => d.Teachers).Count(),
+                    StudentCount = f.Departments.SelectMany(d => d.Programmes)
+                        .SelectMany(p => p.Students).Count()
+                });
+
+            var ordered = (sortBy, sortDescending) switch
+            {
+                ("code", false) => query.OrderBy(f => f.Code),
+                ("code", true) => query.OrderByDescending(f => f.Code),
+                ("departmentcount", false) => query.OrderBy(f => f.DepartmentCount),
+                ("departmentcount", true) => query.OrderByDescending(f => f.DepartmentCount),
+                ("teachercount", false) => query.OrderBy(f => f.TeacherCount),
+                ("teachercount", true) => query.OrderByDescending(f => f.TeacherCount),
+                ("studentcount", false) => query.OrderBy(f => f.StudentCount),
+                ("studentcount", true) => query.OrderByDescending(f => f.StudentCount),
+                (_, true) => query.OrderByDescending(f => f.Name),
+                _ => query.OrderBy(f => f.Name)
+            };
+
+            var faculties = await ordered
+                .ThenBy(f => f.Id)
+                .Skip((int)offset)
+                .Take(pageSize)
                 .ToListAsync(cancellationToken);
+
+            return (faculties, totalCount);
         }
 
         public async Task<Faculty?> GetByIdAsync(

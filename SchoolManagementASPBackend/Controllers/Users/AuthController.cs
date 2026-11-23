@@ -70,14 +70,34 @@ namespace SchoolManagementASPBackend.Controllers.Users
 
         [Authorize]
         [HttpGet("me")]
-        public IActionResult GetCurrentUser()
+        public async Task<ActionResult<CurrentUserResponse>> GetCurrentUser(
+    CancellationToken cancellationToken)
         {
-            return Ok(new
+            if (!int.TryParse(
+                    User.FindFirstValue(ClaimTypes.NameIdentifier),
+                    out var userId) ||
+                userId <= 0)
+            {
+                return Unauthorized();
+            }
+
+            var profile = await _authService.GetCurrentUserAsync(
+                userId,
+                cancellationToken);
+
+            if (profile is null)
+            {
+                return Unauthorized();
+            }
+
+            return Ok(new CurrentUserResponse
             {
                 Username = User.Identity?.Name,
-                IsAuthenticated = User.Identity?.IsAuthenticated,
+                IsAuthenticated = User.Identity?.IsAuthenticated == true,
                 Role = User.FindFirstValue(ClaimTypes.Role),
-                Permission = User.FindFirstValue("permission")
+                Permission = User.FindFirstValue("permission"),
+                FirstName = profile.FirstName,
+                LastName = profile.LastName
             });
         }
     }

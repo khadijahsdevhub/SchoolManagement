@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Programmes;
 using SchoolManagementASPBackend.Services.Programmes;
+using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Controllers.Programmes
 {
@@ -18,11 +19,12 @@ namespace SchoolManagementASPBackend.Controllers.Programmes
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<ProgrammeResponse>>> GetAll(
+        public async Task<ActionResult<ProgrammePaginationResponse>> GetAll(
+            [FromQuery] PageQuery pageQuery,
             CancellationToken cancellationToken)
         {
             var programmes = await _programmeService.GetAllAsync(
-                cancellationToken);
+                pageQuery, cancellationToken);
 
             return Ok(programmes);
         }
