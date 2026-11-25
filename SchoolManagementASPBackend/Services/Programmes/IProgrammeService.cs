@@ -7,9 +7,10 @@ namespace SchoolManagementASPBackend.Services.Programmes
     {
         Task<ProgrammeResponse> CreateAsync(CreateProgrammeRequest request, CancellationToken cancellationToken);
 
-        Task<ProgrammePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken = default);
+        Task<ProgrammePaginationResponse> GetAllAsync(
+            PageQuery pageQuery, int? departmentId, CancellationToken cancellationToken = default);
 
-        Task<ProgrammeResponse> GetByIdAsync(int id, CancellationToken cancellationToken);
+        Task<ProgrammeReadResponse> GetByIdAsync(int id, CancellationToken cancellationToken);
 
         Task<ProgrammeResponse> UpdateAsync(int id, UpdateProgrammeRequest request, CancellationToken cancellationToken = default);
 

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using SchoolManagementASPBackend.DTOs.Programmes;
 using SchoolManagementASPBackend.Services.Programmes;
 using SchoolManagementASPBackend.Paging;
@@ -21,16 +22,17 @@ namespace SchoolManagementASPBackend.Controllers.Programmes
         [HttpGet]
         public async Task<ActionResult<ProgrammePaginationResponse>> GetAll(
             [FromQuery] PageQuery pageQuery,
+            [FromQuery, Range(1, int.MaxValue)] int? departmentId,
             CancellationToken cancellationToken)
         {
             var programmes = await _programmeService.GetAllAsync(
-                pageQuery, cancellationToken);
+                pageQuery, departmentId, cancellationToken);
 
             return Ok(programmes);
         }
 
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<ProgrammeResponse>> GetById(
+        public async Task<ActionResult<ProgrammeReadResponse>> GetById(
             int id,
             CancellationToken cancellationToken)
         {

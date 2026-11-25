@@ -1,6 +1,7 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.DTOs.Faculties;
+using System.Linq.Expressions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Faculties;
 using SchoolManagementASPBackend.StudentApi.Data;
@@ -27,6 +28,29 @@ namespace SchoolManagementASPBackend.Repositories.Faculties
             return faculty;
         }
 
+        private static readonly Expression<Func<Faculty, FacultyListItemResponse>> CountProjection =
+            faculty => new FacultyListItemResponse
+            {
+                Id = faculty.Id,
+                Name = faculty.Name,
+                Code = faculty.Code,
+                DepartmentCount = faculty.Departments.Count,
+                TeacherCount = faculty.Departments.SelectMany(department => department.Teachers).Count(),
+                StudentCount = faculty.Departments.SelectMany(department => department.Programmes)
+                    .SelectMany(programme => programme.Students).Count()
+            };
+
+        public Task<List<FacultyListItemResponse>> GetOverviewAsync(int[] facultyIds, CancellationToken cancellationToken)
+        {
+            var faculties = _context.Faculties.AsNoTracking();
+            if (facultyIds.Length > 0)
+                faculties = faculties.Where(faculty => facultyIds.Contains(faculty.Id));
+
+            return faculties.OrderBy(faculty => faculty.Name).ThenBy(faculty => faculty.Id)
+                .Select(CountProjection)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<(List<FacultyListItemResponse> Faculties, int TotalCount)> GetAllAsync(
             int page,
             int pageSize,
@@ -41,16 +65,7 @@ namespace SchoolManagementASPBackend.Repositories.Faculties
 
             var query = _context.Faculties
                 .AsNoTracking()
-                .Select(f => new FacultyListItemResponse
-                {
-                    Id = f.Id,
-                    Name = f.Name,
-                    Code = f.Code,
-                    DepartmentCount = f.Departments.Count,
-                    TeacherCount = f.Departments.SelectMany(d => d.Teachers).Count(),
-                    StudentCount = f.Departments.SelectMany(d => d.Programmes)
-                        .SelectMany(p => p.Students).Count()
-                });
+                .Select(CountProjection);
 
             var ordered = (sortBy, sortDescending) switch
             {
@@ -73,6 +88,35 @@ namespace SchoolManagementASPBackend.Repositories.Faculties
                 .ToListAsync(cancellationToken);
 
             return (faculties, totalCount);
+        }
+
+        public async Task<FacultyDetailsResponse?> GetDetailsByIdAsync(
+            int id,
+            CancellationToken cancellationToken)
+        {
+            return await _context.Faculties
+                .AsNoTracking()
+                .Where(faculty => faculty.Id == id)
+                .Select(faculty => new FacultyDetailsResponse
+                {
+                    Id = faculty.Id,
+                    Name = faculty.Name,
+                    Code = faculty.Code,
+                    Departments = faculty.Departments
+                        .OrderBy(department => department.Name)
+                        .ThenBy(department => department.Id)
+                        .Select(department => new FacultyDepartmentResponse
+                        {
+                            Id = department.Id,
+                            Name = department.Name,
+                            Code = department.Code,
+                            ProgrammeCount = department.Programmes.Count,
+                            StudentCount = department.Programmes.SelectMany(programme => programme.Students).Count(),
+                            TeacherCount = department.Teachers.Count
+                        })
+                        .ToList()
+                })
+                .FirstOrDefaultAsync(cancellationToken);
         }
 
         public async Task<Faculty?> GetByIdAsync(

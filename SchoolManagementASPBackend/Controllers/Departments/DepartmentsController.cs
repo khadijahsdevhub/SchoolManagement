@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using SchoolManagementASPBackend.DTOs.Departments;
+using SchoolManagementASPBackend.DTOs.Overview;
 using SchoolManagementASPBackend.Services.Departments;
 using SchoolManagementASPBackend.Paging;
 
@@ -31,12 +33,28 @@ namespace SchoolManagementASPBackend.Controllers.Departments
         [Authorize]
         [HttpGet]
         public async Task<ActionResult<DepartmentPaginationResponse>>
-            GetDepartments([FromQuery] PageQuery pageQuery)
+            GetDepartments(
+                [FromQuery] PageQuery pageQuery,
+                [FromQuery, Range(1, int.MaxValue)] int? facultyId,
+                [FromQuery, Range(1, int.MaxValue)] int? courseId)
         {
+            var isAdmin = User.IsInRole("SchoolAdmin");
+            if (courseId.HasValue && !isAdmin)
+                return Forbid();
+
             var response = await _service.GetAllAsync(
-                pageQuery, HttpContext.RequestAborted);
+                pageQuery, facultyId, courseId, isAdmin, HttpContext.RequestAborted);
 
             return Ok(response);
+        }
+
+        [Authorize(Roles = "SchoolAdmin")]
+        [HttpGet("overview")]
+        public async Task<ActionResult<DepartmentOverviewResponse>> GetOverview([FromQuery] OverviewQuery query)
+        {
+            var facultyIds = query.GetFacultyIds(
+                Request.Query["facultyId"].Count, Request.Query.ContainsKey("facultyIds"));
+            return Ok(await _service.GetOverviewAsync(facultyIds, HttpContext.RequestAborted));
         }
 
         [Authorize]
@@ -44,6 +62,12 @@ namespace SchoolManagementASPBackend.Controllers.Departments
         public async Task<ActionResult<DepartmentResponse>> GetDepartmentById(
             int id)
         {
+            if (User.IsInRole("SchoolAdmin"))
+            {
+                var details = await _service.GetDetailsByIdAsync(id, HttpContext.RequestAborted);
+                return Ok(details);
+            }
+
             var response = await _service.GetByIdAsync(
                 id,
                 HttpContext.RequestAborted);

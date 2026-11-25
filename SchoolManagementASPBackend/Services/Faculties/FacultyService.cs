@@ -1,5 +1,6 @@
 ﻿
 using SchoolManagementASPBackend.DTOs.Faculties;
+using SchoolManagementASPBackend.DTOs.Overview;
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Faculties;
@@ -82,6 +83,17 @@ namespace SchoolManagementASPBackend.Services.Faculties
             };
         }
 
+        public async Task<FacultyOverviewResponse> GetOverviewAsync(int[] facultyIds, CancellationToken cancellationToken)
+        {
+            var rows = await _repository.GetOverviewAsync(facultyIds, cancellationToken);
+            var scope = OverviewScope.Create(facultyIds, rows.Select(row => new OverviewFaculty(row.Id, row.Name)));
+            var totals = new FacultyOverviewTotals(rows.Count, rows.Sum(row => row.DepartmentCount),
+                rows.Sum(row => row.StudentCount), rows.Sum(row => row.TeacherCount));
+            var breakdown = rows.Select(row => new FacultyOverviewRow(
+                row.Id, row.Name, row.StudentCount, row.TeacherCount)).ToArray();
+            return new(scope, totals, breakdown);
+        }
+
         public async Task<FacultyResponse> GetByIdAsync(
             int id,
             CancellationToken cancellationToken = default)
@@ -98,6 +110,16 @@ namespace SchoolManagementASPBackend.Services.Faculties
             }
 
             return MapResponse(faculty);
+        }
+
+        public async Task<FacultyDetailsResponse> GetDetailsByIdAsync(
+            int id,
+            CancellationToken cancellationToken = default)
+        {
+            ValidateId(id);
+
+            return await _repository.GetDetailsByIdAsync(id, cancellationToken)
+                ?? throw new ResourceNotFoundException($"Faculty with ID {id} was not found.");
         }
 
         public async Task<FacultyResponse> UpdateAsync(

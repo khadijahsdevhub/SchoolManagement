@@ -17,7 +17,13 @@ namespace SchoolManagementASPBackend.Repositories.Faculties
             bool sortDescending,
             CancellationToken cancellationToken);
 
+        Task<List<FacultyListItemResponse>> GetOverviewAsync(int[] facultyIds, CancellationToken cancellationToken);
+
         Task<Faculty?> GetByIdAsync(
+            int id,
+            CancellationToken cancellationToken);
+
+        Task<FacultyDetailsResponse?> GetDetailsByIdAsync(
             int id,
             CancellationToken cancellationToken);
 

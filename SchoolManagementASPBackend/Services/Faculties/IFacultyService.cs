@@ -1,5 +1,7 @@
 ﻿using SchoolManagementASPBackend.DTOs.Faculties;
 
+using SchoolManagementASPBackend.DTOs.Overview;
+
 namespace SchoolManagementASPBackend.Services.Faculties
 {
     public interface IFacultyService
@@ -12,7 +14,13 @@ namespace SchoolManagementASPBackend.Services.Faculties
             FacultyQueryParameters query,
             CancellationToken cancellationToken = default);
 
+        Task<FacultyOverviewResponse> GetOverviewAsync(int[] facultyIds, CancellationToken cancellationToken);
+
         Task<FacultyResponse> GetByIdAsync(
+            int id,
+            CancellationToken cancellationToken = default);
+
+        Task<FacultyDetailsResponse> GetDetailsByIdAsync(
             int id,
             CancellationToken cancellationToken = default);
 

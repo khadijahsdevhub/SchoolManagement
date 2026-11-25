@@ -40,12 +40,12 @@ public sealed class ClassSessionPaginationResponse : PageMetadata
 
 public sealed class DepartmentPaginationResponse : PageMetadata
 {
-    public List<DepartmentResponse> Departments { get; init; } = [];
+    public List<DepartmentDirectoryItemResponse> Departments { get; init; } = [];
 }
 
 public sealed class ProgrammePaginationResponse : PageMetadata
 {
-    public List<ProgrammeResponse> Programmes { get; init; } = [];
+    public List<ProgrammeReadResponse> Programmes { get; init; } = [];
 }
 
 public sealed class TeacherPaginationResponse : PageMetadata

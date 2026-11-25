@@ -38,25 +38,26 @@ namespace SchoolManagementASPBackend.Services.Programmes
 
         public async Task<ProgrammePaginationResponse> GetAllAsync(
             PageQuery pageQuery,
+            int? departmentId,
             CancellationToken cancellationToken)
         {
-            var (items, count) = await _programmeRepository.GetAllAsync(pageQuery, cancellationToken);
+            var (items, count) = await _programmeRepository.GetAllAsync(pageQuery, departmentId, cancellationToken);
 
             var response = new ProgrammePaginationResponse
             {
-                Programmes = items.Select(MapToResponse).ToList()
+                Programmes = items
             };
             response.SetPage(pageQuery, count);
             return response;
         }
 
-        public async Task<ProgrammeResponse> GetByIdAsync(
+        public async Task<ProgrammeReadResponse> GetByIdAsync(
             int id,
             CancellationToken cancellationToken)
         {
             ValidateId(id);
 
-            var programme = await _programmeRepository.GetByIdAsync(
+            var programme = await _programmeRepository.GetReadByIdAsync(
                 id,
                 cancellationToken);
 
@@ -66,7 +67,7 @@ namespace SchoolManagementASPBackend.Services.Programmes
                     $"Programme with ID {id} was not found.");
             }
 
-            return MapToResponse(programme);
+            return programme;
         }
 
         public async Task<ProgrammeResponse> CreateAsync(

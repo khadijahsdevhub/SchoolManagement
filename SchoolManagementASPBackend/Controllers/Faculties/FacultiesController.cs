@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Faculties;
+using SchoolManagementASPBackend.DTOs.Overview;
 using SchoolManagementASPBackend.Services.Faculties;
 
 namespace SchoolManagementASPBackend.Controllers.Faculties
@@ -44,11 +45,26 @@ namespace SchoolManagementASPBackend.Controllers.Faculties
             return Ok(response);
         }
 
+        [Authorize(Roles = "SchoolAdmin")]
+        [HttpGet("overview")]
+        public async Task<ActionResult<FacultyOverviewResponse>> GetOverview([FromQuery] OverviewQuery query)
+        {
+            var facultyIds = query.GetFacultyIds(
+                Request.Query["facultyId"].Count, Request.Query.ContainsKey("facultyIds"));
+            return Ok(await _service.GetOverviewAsync(facultyIds, HttpContext.RequestAborted));
+        }
+
         [Authorize]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<FacultyResponse>> GetFacultyById(
             int id)
         {
+            if (User.IsInRole("SchoolAdmin"))
+            {
+                var details = await _service.GetDetailsByIdAsync(id, HttpContext.RequestAborted);
+                return Ok(details);
+            }
+
             var response = await _service.GetByIdAsync(
                 id,
                 HttpContext.RequestAborted);

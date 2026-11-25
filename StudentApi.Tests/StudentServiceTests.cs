@@ -79,7 +79,7 @@ namespace SchoolManagementASPBackend.Tests
         {
             var service = CreateService();
 
-            var exception = await Assert.ThrowsAsync<InvalidStudentIdException>(
+            var exception = await Assert.ThrowsAsync<InvalidResourceIdException>(
                 () => service.GetStudentByIdAsync(
                     0, CancellationToken.None));
 
@@ -161,7 +161,7 @@ namespace SchoolManagementASPBackend.Tests
         }
 
         [Fact]
-        public async Task CreateStudentAsync_UnknownUser_ThrowsUserNotFoundException()
+        public async Task CreateStudentAsync_UnknownUser_ThrowsResourceNotFoundException()
         {
             var request = ValidRequest();
 
@@ -172,7 +172,7 @@ namespace SchoolManagementASPBackend.Tests
 
             var service = CreateService();
 
-            await Assert.ThrowsAsync<UserNotFoundException>(
+            await Assert.ThrowsAsync<ResourceNotFoundException>(
                 () => service.CreateStudentAsync(
                     request, CancellationToken.None));
 
@@ -299,7 +299,7 @@ namespace SchoolManagementASPBackend.Tests
         }
 
         [Fact]
-        public async Task UpdateStudentAsync_UnknownStudent_ThrowsStudentNotFoundException()
+        public async Task UpdateStudentAsync_UnknownStudent_ThrowsResourceNotFoundException()
         {
             _repositoryMock
                 .Setup(r => r.GetStudentByIdAsync(
@@ -308,7 +308,7 @@ namespace SchoolManagementASPBackend.Tests
 
             var service = CreateService();
 
-            await Assert.ThrowsAsync<StudentNotFoundException>(
+            await Assert.ThrowsAsync<ResourceNotFoundException>(
                 () => service.UpdateStudentAsync(
                     999, ValidRequest(), CancellationToken.None));
 

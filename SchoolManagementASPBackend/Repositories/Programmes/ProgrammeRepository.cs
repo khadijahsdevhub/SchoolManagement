@@ -2,6 +2,8 @@
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.DTOs.Programmes;
+using System.Linq.Expressions;
 
 namespace SchoolManagementASPBackend.Repositories.Programmes
 {
@@ -28,7 +30,7 @@ namespace SchoolManagementASPBackend.Repositories.Programmes
 
         }
 
-        private static readonly PageSorting<Programme> Sorting = new(
+        private static readonly PageSorting<ProgrammeReadResponse> Sorting = new(
             new(StringComparer.OrdinalIgnoreCase)
             {
                 ["id"] = x => x.Id,
@@ -38,19 +40,43 @@ namespace SchoolManagementASPBackend.Repositories.Programmes
                 ["degreeType"] = x => x.DegreeType,
                 ["durationInYears"] = x => x.DurationInYears,
                 ["departmentId"] = x => x.DepartmentId,
-                ["departmentName"] = x => x.Department.Name,
+                ["departmentName"] = x => x.DepartmentName,
                 ["requiredCreditUnits"] = x => x.RequiredCreditUnits,
+                ["studentCount"] = x => x.StudentCount,
             },
             x => x.Id);
 
-        public async Task<(List<Programme> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
+        private static readonly Expression<Func<Programme, ProgrammeReadResponse>> ReadProjection =
+            programme => new ProgrammeReadResponse
+            {
+                Id = programme.Id,
+                Name = programme.Name,
+                Code = programme.Code,
+                StudyType = programme.StudyType,
+                DegreeType = programme.DegreeType,
+                DurationInYears = programme.DurationInYears,
+                DepartmentId = programme.DepartmentId,
+                DepartmentName = programme.Department.Name,
+                RequiredCreditUnits = programme.RequiredCreditUnits,
+                StudentCount = programme.Students.Count
+            };
+
+        public async Task<(List<ProgrammeReadResponse> Items, int TotalCount)> GetAllAsync(
+            PageQuery pageQuery, int? departmentId, CancellationToken cancellationToken)
         {
-            var query = _context.Programmes
-                .AsNoTracking()
-                .Include(p => p.Department);
+            var query = _context.Programmes.AsNoTracking();
+            if (departmentId.HasValue)
+                query = query.Where(programme => programme.DepartmentId == departmentId.Value);
+
             return await Sorting.ReadAsync(
-                query, pageQuery, "name", cancellationToken);
+                query.Select(ReadProjection), pageQuery, "name", cancellationToken);
         }
+
+        public Task<ProgrammeReadResponse?> GetReadByIdAsync(int id, CancellationToken cancellationToken) =>
+            _context.Programmes.AsNoTracking()
+                .Where(programme => programme.Id == id)
+                .Select(ReadProjection)
+                .FirstOrDefaultAsync(cancellationToken);
 
         public async Task<Programme?> GetByIdAsync(int id, CancellationToken cancellationToken)
         {

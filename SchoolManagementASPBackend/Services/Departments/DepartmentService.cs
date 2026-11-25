@@ -1,8 +1,9 @@
 ﻿using SchoolManagementASPBackend.DTOs.Departments;
+using SchoolManagementASPBackend.DTOs.Overview;
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
-using SchoolManagementASPBackend.Repositories.Departments;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.Repositories.Departments;
 
 namespace SchoolManagementASPBackend.Services.Departments
 {
@@ -69,16 +70,46 @@ namespace SchoolManagementASPBackend.Services.Departments
 
         public async Task<DepartmentPaginationResponse> GetAllAsync(
             PageQuery pageQuery,
+            int? facultyId,
+            int? courseId,
+            bool includeCounts,
             CancellationToken cancellationToken = default)
         {
-            var (items, count) = await _departmentRepository.GetAllAsync(pageQuery, cancellationToken);
+            var (items, count) = await _departmentRepository.GetAllAsync(
+                pageQuery, facultyId, courseId, includeCounts, cancellationToken);
 
             var response = new DepartmentPaginationResponse
             {
-                Departments = items.Select(MapResponse).ToList()
+                Departments = items
             };
             response.SetPage(pageQuery, count);
             return response;
+        }
+
+        public async Task<DepartmentOverviewResponse> GetOverviewAsync(int[] facultyIds, CancellationToken cancellationToken)
+        {
+            var faculties = await _departmentRepository.GetOverviewAsync(facultyIds, cancellationToken);
+            var scope = OverviewScope.Create(facultyIds, faculties.Select(faculty => new OverviewFaculty(faculty.Id, faculty.Name)));
+            var departments = faculties.SelectMany(faculty => faculty.Departments,
+                (faculty, department) => (Faculty: faculty, Department: department))
+                .OrderBy(row => row.Department.Name, StringComparer.Ordinal)
+                .ThenBy(row => row.Department.Id)
+                .ToArray();
+            var totals = new DepartmentOverviewTotals(departments.Length, departments.Sum(row => row.Department.ProgrammeCount),
+                departments.Sum(row => row.Department.StudentCount), departments.Sum(row => row.Department.TeacherCount));
+            var breakdown = departments.Select(row => new DepartmentOverviewRow(
+                row.Department.Id, row.Department.Name, row.Faculty.Id, row.Faculty.Name,
+                row.Department.StudentCount, row.Department.TeacherCount)).ToArray();
+            return new(scope, totals, breakdown);
+        }
+
+        public async Task<DepartmentDetailsResponse> GetDetailsByIdAsync(
+            int id,
+            CancellationToken cancellationToken = default)
+        {
+            ValidateId(id);
+            return await _departmentRepository.GetDetailsByIdAsync(id, cancellationToken)
+                ?? throw new ResourceNotFoundException($"Department with ID {id} does not exist.");
         }
 
         public async Task<DepartmentResponse> GetByIdAsync(
@@ -184,7 +215,7 @@ namespace SchoolManagementASPBackend.Services.Departments
                 id, cancellationToken))
             {
                 throw new ResourceHasActiveRecords(
-                    $"Cannot delete department with ID {id} because it has associated academic records.");
+                    $"Cannot delete department because it has associated academic records.");
             }
 
             await _departmentRepository.DeleteAsync(existing, cancellationToken);
