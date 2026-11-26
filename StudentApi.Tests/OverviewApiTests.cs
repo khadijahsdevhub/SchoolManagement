@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using SchoolManagementASPBackend.DTOs.Overview;
+using SchoolManagementASPBackend.DTOs.Programmes;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 
@@ -152,6 +153,131 @@ public sealed class OverviewApiTests(CustomWebApplicationFactory factory) : ICla
             "/api/Departments?sortBy=courseCount&sortDescending=true&pageSize=1");
         Assert.Equal(2, descending.GetProperty("departments")[0].GetProperty("courseCount").GetInt32());
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/Departments?courseId=0")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ProgrammeDirectoryAndOverviewApplyTheirDepartmentScopes()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Role", "SchoolAdmin");
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+        var selected = await SeedAsync(db);
+        db.Departments.Add(new Department { Id = 14, Name = "Empty", Code = "EMPTY", FacultyId = selected.Empty });
+        db.Programmes.AddRange(
+            new Programme { Id = 24, Name = "Applied Science", Code = "APP", DepartmentId = 12, DegreeType = "B.Sc." },
+            new Programme { Id = 25, Name = "Engineering", Code = "SCI-ENG", DepartmentId = 13, DegreeType = "B.Sc." },
+            new Programme { Id = 26, Name = "Social Science", Code = "SOC", DepartmentId = 11, DegreeType = "M.Sc." });
+        await db.SaveChangesAsync();
+
+        const string route = "/api/Programmes";
+        var legacy = await client.GetFromJsonAsync<JsonElement>(
+            $"{route}?departmentId=12&sortBy=studentCount&sortDescending=true&pageSize=1");
+        Assert.Equal(22, Assert.Single(legacy.GetProperty("programmes").EnumerateArray()).GetProperty("id").GetInt32());
+        Assert.Equal(2, legacy.GetProperty("totalCount").GetInt32());
+        Assert.Equal(2, legacy.GetProperty("totalPages").GetInt32());
+
+        const string selection = "departmentIds=13&departmentIds=12&departmentIds=12";
+        var filtered = await client.GetFromJsonAsync<JsonElement>(
+            $"{route}?{selection}&searchTerm=%20SCI%20&sortBy=studentCount&sortDescending=true&page=2&pageSize=1");
+        Assert.Equal(3, filtered.GetProperty("totalCount").GetInt32());
+        Assert.Equal(3, filtered.GetProperty("totalPages").GetInt32());
+        Assert.Equal(24, Assert.Single(filtered.GetProperty("programmes").EnumerateArray()).GetProperty("id").GetInt32());
+        var lastPage = await client.GetFromJsonAsync<JsonElement>(
+            $"{route}?{selection}&searchTerm=sci&sortBy=studentCount&sortDescending=true&page=3&pageSize=1");
+        Assert.Equal(25, Assert.Single(lastPage.GetProperty("programmes").EnumerateArray()).GetProperty("id").GetInt32());
+
+        var all = (await client.GetFromJsonAsync<ProgrammeOverviewResponse>($"{route}/overview"))!;
+        Assert.Empty(all.Scope.DepartmentIds);
+        Assert.Equal(new ProgrammeOverviewTotals(6, 3, 3), all.Totals);
+        var overview = (await client.GetFromJsonAsync<ProgrammeOverviewResponse>(
+            $"{route}/overview?{selection}&pageSize=1"))!;
+        Assert.Equal(new[] { 12, 13 }, overview.Scope.DepartmentIds);
+        Assert.Equal(new ProgrammeOverviewTotals(4, 2, 2), overview.Totals);
+        Assert.Equal(2, overview.Breakdown.Single(row => row.Id == 22).StudentCount);
+        Assert.Equal(3, overview.Breakdown.Count(row => row.StudentCount == 0));
+        Assert.Contains(new ProgrammeDegreeTypeRow("B.Sc.", 2), overview.DegreeTypeBreakdown);
+        Assert.Equal(overview.Totals.ProgrammeCount, overview.DegreeTypeBreakdown.Sum(row => row.ProgrammeCount));
+        var empty = (await client.GetFromJsonAsync<ProgrammeOverviewResponse>(
+            $"{route}/overview?departmentId=14"))!;
+        Assert.Equal(new[] { 14 }, empty.Scope.DepartmentIds);
+        Assert.Equal(new ProgrammeOverviewTotals(0, 0, 0), empty.Totals);
+        Assert.Empty(empty.Breakdown);
+        Assert.Empty(empty.DegreeTypeBreakdown);
+
+        foreach (var endpoint in new[] { route, $"{route}/overview" })
+        foreach (var query in new[] { "departmentId=12&departmentIds=12", "departmentId=12&departmentId=13",
+                     "departmentId=", "departmentId=no", "departmentIds=", "departmentIds=12&departmentIds=-1",
+                     "departmentIds=12&departmentIds=no", "departmentId=0" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{endpoint}?{query}")).StatusCode);
+
+        var unknown = await client.GetFromJsonAsync<JsonElement>($"{route}?departmentId=999");
+        Assert.Equal(0, unknown.GetProperty("totalCount").GetInt32());
+        Assert.Empty(unknown.GetProperty("programmes").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await client.GetAsync($"{route}/overview?departmentIds=12&departmentIds=999")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ProgrammeRosterAndLevelBucketsCountInactiveStudentsAndPageFilteredRows()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+        var selected = await SeedAsync(db);
+        var inactive = await db.Students.SingleAsync(student => student.Id == 41);
+        inactive.Level = 200;
+        inactive.AdmissionYear = 2024;
+        var active = await db.Students.SingleAsync(student => student.Id == 42);
+        active.Level = 100;
+        active.AdmissionYear = 2025;
+        (await db.Users.SingleAsync(user => user.Id == 32)).FirstName = "Ada";
+        db.Students.Add(new Student
+            { Id = 44, UserId = 34, ProgrammeId = 22, Level = 200, AdmissionYear = 2024, MatricNumber = "004" });
+        await db.SaveChangesAsync();
+
+        const string detailsRoute = "/api/Programmes/22";
+        const string rosterRoute = detailsRoute + "/students";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(rosterRoute)).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Teacher");
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(rosterRoute)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/Programmes/overview")).StatusCode);
+        client.DefaultRequestHeaders.Remove("X-Test-Role");
+        client.DefaultRequestHeaders.Add("X-Test-Role", "SchoolAdmin");
+
+        var details = await client.GetFromJsonAsync<JsonElement>(detailsRoute);
+        Assert.Equal(selected.Science, details.GetProperty("facultyId").GetInt32());
+        Assert.Equal("Science", details.GetProperty("facultyName").GetString());
+        var groups = details.GetProperty("studentCountsByLevel").EnumerateArray().ToArray();
+        Assert.Equal(new[] { 100, 200 }, groups.Select(group => group.GetProperty("level").GetInt32()));
+        Assert.Equal(new[] { 1, 2 }, groups.Select(group => group.GetProperty("studentCount").GetInt32()));
+        var roster = await client.GetFromJsonAsync<JsonElement>(rosterRoute);
+        Assert.Equal(3, details.GetProperty("studentCount").GetInt32());
+        Assert.Equal(3, roster.GetProperty("totalCount").GetInt32());
+        Assert.Equal(41, roster.GetProperty("students")[0].GetProperty("id").GetInt32());
+
+        var filtered = await client.GetFromJsonAsync<JsonElement>(
+            $"{rosterRoute}?level=200&admissionYear=2024&sortBy=lastName&sortDescending=true&page=2&pageSize=1");
+        Assert.Equal(2, filtered.GetProperty("totalCount").GetInt32());
+        Assert.Equal(2, filtered.GetProperty("totalPages").GetInt32());
+        Assert.Equal(44, filtered.GetProperty("students")[0].GetProperty("id").GetInt32());
+        Assert.Equal(2024, filtered.GetProperty("students")[0].GetProperty("admissionYear").GetInt32());
+        var descending = await client.GetFromJsonAsync<JsonElement>($"{rosterRoute}?sortBy=matricNumber&sortDescending=true");
+        Assert.Equal(44, descending.GetProperty("students")[0].GetProperty("id").GetInt32());
+        var firstName = await client.GetFromJsonAsync<JsonElement>($"{rosterRoute}?sortBy=firstName&pageSize=1");
+        Assert.Equal(42, firstName.GetProperty("students")[0].GetProperty("id").GetInt32());
+        var noMatches = await client.GetFromJsonAsync<JsonElement>($"{rosterRoute}?level=100&admissionYear=2024");
+        Assert.Equal(0, noMatches.GetProperty("totalCount").GetInt32());
+        var empty = await client.GetFromJsonAsync<JsonElement>("/api/Programmes/23");
+        Assert.Equal(0, empty.GetProperty("studentCount").GetInt32());
+        Assert.Empty(empty.GetProperty("studentCountsByLevel").EnumerateArray());
+        var emptyRoster = await client.GetFromJsonAsync<JsonElement>("/api/Programmes/23/students");
+        Assert.Empty(emptyRoster.GetProperty("students").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/Programmes/999/students")).StatusCode);
+        foreach (var query in new[] { "level=0", "admissionYear=2024%2F2025", "sortBy=unknown", "pageSize=101" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{rosterRoute}?{query}")).StatusCode);
     }
 
     private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> CreateApp()

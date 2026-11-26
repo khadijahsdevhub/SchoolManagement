@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Courses;
 using SchoolManagementASPBackend.Services.Courses;
 using SchoolManagementASPBackend.Paging;
+using System.ComponentModel.DataAnnotations;
+using SchoolManagementASPBackend.DTOs.Curricula;
+using SchoolManagementASPBackend.Services.Curricula;
 
 namespace SchoolManagementASPBackend.Controllers.Courses
 {
@@ -31,9 +34,10 @@ namespace SchoolManagementASPBackend.Controllers.Courses
         }
 
         [HttpGet]
-        public async Task<ActionResult<CoursePaginationResponse>> GetAll([FromQuery] PageQuery pageQuery)
+        public async Task<ActionResult<CoursePaginationResponse>> GetAll(
+            [FromQuery] PageQuery pageQuery, [FromQuery, Range(1, int.MaxValue)] int? departmentId)
         {
-            var courses = await _service.GetAllAsync(pageQuery, HttpContext.RequestAborted);
+            var courses = await _service.GetAllAsync(pageQuery, HttpContext.RequestAborted, departmentId);
 
             return Ok(courses);
         }
@@ -54,6 +58,13 @@ namespace SchoolManagementASPBackend.Controllers.Courses
             var course = await _service.UpdateAsync(id, request);
 
             return Ok(course);
+        }
+
+        [HttpGet("{id:int}/curriculum-placements")]
+        public async Task<ActionResult<CourseCurriculumPlacementsResponse>> GetCurriculumPlacements(
+            int id, [FromServices] CurriculumService curriculum, CancellationToken cancellationToken)
+        {
+            return Ok(await curriculum.GetCoursePlacementsAsync(id, cancellationToken));
         }
 
         [HttpDelete("{id:int}")]

@@ -101,6 +101,9 @@ namespace SchoolManagementASPBackend.Exceptions
                 Instance = httpContext.Request.Path
             };
 
+            if (exception is DuplicateCurriculumPlacementException placementConflict)
+                problemDetails.Extensions["courseIds"] = placementConflict.CourseIds;
+
             await httpContext.Response.WriteAsJsonAsync(
                 problemDetails,
                 cancellationToken);

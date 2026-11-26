@@ -175,6 +175,89 @@ namespace SchoolManagementASPBackend.Migrations
                     b.ToTable("CourseOfferings");
                 });
 
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.Curriculum", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ProgrammeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProgrammeId")
+                        .IsUnique();
+
+                    b.ToTable("Curricula");
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.CurriculumCourse", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Classification")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CurriculumId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SemesterPosition")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StudyYear")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("CurriculumId", "CourseId")
+                        .IsUnique();
+
+                    b.ToTable("CurriculumCourses", t =>
+                        {
+                            t.HasCheckConstraint("CK_CurriculumCourses_Classification", "[Classification] IN ('Compulsory', 'Elective')");
+
+                            t.HasCheckConstraint("CK_CurriculumCourses_LevelOrStudyYear", "([Level] IS NOT NULL AND [Level] IN (100, 200, 300, 400, 500, 600) AND [StudyYear] IS NULL) OR ([Level] IS NULL AND [StudyYear] IS NOT NULL AND [StudyYear] > 0)");
+
+                            t.HasCheckConstraint("CK_CurriculumCourses_SemesterPosition", "[SemesterPosition] IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.CurriculumStudySlot", b =>
+                {
+                    b.Property<int>("CurriculumId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StudyYear")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SemesterPosition")
+                        .HasColumnType("int");
+
+                    b.HasKey("CurriculumId", "StudyYear", "SemesterPosition");
+
+                    b.ToTable("CurriculumStudySlots", t =>
+                        {
+                            t.HasCheckConstraint("CK_CurriculumStudySlots_ValidSlot", "[StudyYear] > 0 AND [SemesterPosition] IN (1, 2)");
+                        });
+                });
+
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Department", b =>
                 {
                     b.Property<int>("Id")
@@ -764,6 +847,45 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Navigation("Teacher");
                 });
 
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.Curriculum", b =>
+                {
+                    b.HasOne("SchoolManagementASPBackend.Models.Programme", "Programme")
+                        .WithOne()
+                        .HasForeignKey("SchoolManagementASPBackend.Models.Curriculum", "ProgrammeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Programme");
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.CurriculumCourse", b =>
+                {
+                    b.HasOne("SchoolManagementASPBackend.Models.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SchoolManagementASPBackend.Models.Curriculum", "Curriculum")
+                        .WithMany("Courses")
+                        .HasForeignKey("CurriculumId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Curriculum");
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.CurriculumStudySlot", b =>
+                {
+                    b.HasOne("SchoolManagementASPBackend.Models.Curriculum", null)
+                        .WithMany("StudySlots")
+                        .HasForeignKey("CurriculumId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Department", b =>
                 {
                     b.HasOne("SchoolManagementASPBackend.Models.Faculty", "Faculty")
@@ -960,6 +1082,13 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Navigation("ClassSessions");
 
                     b.Navigation("Enrollments");
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.Curriculum", b =>
+                {
+                    b.Navigation("Courses");
+
+                    b.Navigation("StudySlots");
                 });
 
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Department", b =>

@@ -38,10 +38,12 @@ namespace SchoolManagementASPBackend.Services.Programmes
 
         public async Task<ProgrammePaginationResponse> GetAllAsync(
             PageQuery pageQuery,
-            int? departmentId,
+            int[] departmentIds,
+            string? searchTerm,
             CancellationToken cancellationToken)
         {
-            var (items, count) = await _programmeRepository.GetAllAsync(pageQuery, departmentId, cancellationToken);
+            var (items, count) = await _programmeRepository.GetAllAsync(
+                pageQuery, departmentIds, searchTerm, cancellationToken);
 
             var response = new ProgrammePaginationResponse
             {
@@ -51,7 +53,29 @@ namespace SchoolManagementASPBackend.Services.Programmes
             return response;
         }
 
-        public async Task<ProgrammeReadResponse> GetByIdAsync(
+        public async Task<ProgrammeOverviewResponse> GetOverviewAsync(
+            int[] departmentIds, CancellationToken cancellationToken)
+        {
+            if (departmentIds.Length > 0)
+            {
+                var existing = await _programmeRepository.GetExistingDepartmentIdsAsync(departmentIds, cancellationToken);
+                var missing = departmentIds.Except(existing).Order().ToArray();
+                if (missing.Length > 0)
+                    throw new ResourceNotFoundException($"Department IDs not found: {string.Join(", ", missing)}.");
+            }
+
+            var rows = await _programmeRepository.GetOverviewAsync(departmentIds, cancellationToken);
+            return new ProgrammeOverviewResponse(
+                new ProgrammeOverviewScope(departmentIds.Order().ToArray()),
+                new ProgrammeOverviewTotals(rows.Count, rows.Select(row => row.DepartmentId).Distinct().Count(),
+                    rows.Sum(row => row.StudentCount)),
+                rows.Select(row => new ProgrammeOverviewRow(row.Id, row.Name, row.StudentCount)).ToArray(),
+                rows.GroupBy(row => row.DegreeType, StringComparer.Ordinal)
+                    .OrderBy(group => group.Key, StringComparer.Ordinal)
+                    .Select(group => new ProgrammeDegreeTypeRow(group.Key, group.Count())).ToArray());
+        }
+
+        public async Task<ProgrammeDetailsResponse> GetByIdAsync(
             int id,
             CancellationToken cancellationToken)
         {
@@ -68,6 +92,20 @@ namespace SchoolManagementASPBackend.Services.Programmes
             }
 
             return programme;
+        }
+
+        public async Task<ProgrammeRosterResponse> GetStudentsAsync(
+            int id, PageQuery pageQuery, int? level, int? admissionYear, CancellationToken cancellationToken)
+        {
+            ValidateId(id);
+            if (!await _programmeRepository.ExistsAsync(id, cancellationToken))
+                throw new ResourceNotFoundException($"Programme with ID {id} was not found.");
+
+            var (items, count) = await _programmeRepository.GetStudentsAsync(
+                id, pageQuery, level, admissionYear, cancellationToken);
+            var response = new ProgrammeRosterResponse { Students = items };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<ProgrammeResponse> CreateAsync(

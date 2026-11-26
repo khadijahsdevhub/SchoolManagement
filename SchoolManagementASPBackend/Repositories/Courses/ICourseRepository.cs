@@ -7,7 +7,7 @@ namespace SchoolManagementASPBackend.Repositories.Courses
     {
         Task<Course> CreateAsync(Course course);
 
-        Task<(List<Course> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
+        Task<(List<Course> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int? departmentId = null);
 
         Task<Course?> GetByIdAsync(int id);
 

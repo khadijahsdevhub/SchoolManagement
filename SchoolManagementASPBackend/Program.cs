@@ -86,6 +86,8 @@ builder.Services.AddScoped<IProgrammeRepository, ProgrammeRepository>();
 builder.Services.AddScoped<IProgrammeService, ProgrammeService>();
 builder.Services.AddScoped<ICourseRepository, CourseRepository>();
 builder.Services.AddScoped<ICourseService, CourseService>();
+builder.Services.AddScoped<SchoolManagementASPBackend.Repositories.Curricula.CurriculumRepository>();
+builder.Services.AddScoped<SchoolManagementASPBackend.Services.Curricula.CurriculumService>();
 builder.Services.AddScoped<IAcademicSessionRepository, AcademicSessionRepository>();
 builder.Services.AddScoped<IAcademicSessionService, AcademicSessionService>();
 builder.Services.AddScoped<ISemesterRepository, SemesterRepository>();

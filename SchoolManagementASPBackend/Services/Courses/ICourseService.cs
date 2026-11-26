@@ -7,7 +7,7 @@ namespace SchoolManagementASPBackend.Services.Courses
     {
         Task<CourseResponse> CreateAsync(CreateCourseRequest request);
 
-        Task<CoursePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
+        Task<CoursePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int? departmentId = null);
 
         Task<CourseResponse> GetByIdAsync(int id);
 

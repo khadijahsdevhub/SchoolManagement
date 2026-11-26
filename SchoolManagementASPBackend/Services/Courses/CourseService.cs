@@ -48,9 +48,9 @@ namespace SchoolManagementASPBackend.Services.Courses
             return MapToResponse(createdCourse);
         }
 
-        public async Task<CoursePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
+        public async Task<CoursePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int? departmentId = null)
         {
-            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken);
+            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken, departmentId);
 
             var response = new CoursePaginationResponse
             {

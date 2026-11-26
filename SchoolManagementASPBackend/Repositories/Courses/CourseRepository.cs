@@ -2,6 +2,8 @@
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.Exceptions;
+using SchoolManagementASPBackend.Repositories.Curricula;
 
 namespace SchoolManagementASPBackend.Repositories.Courses
 {
@@ -37,10 +39,12 @@ namespace SchoolManagementASPBackend.Repositories.Courses
             },
             x => x.Id);
 
-        public async Task<(List<Course> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
+        public async Task<(List<Course> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int? departmentId = null)
         {
-            var query = _context.Courses
+            IQueryable<Course> query = _context.Courses
                 .Include(c => c.Department);
+            if (departmentId.HasValue)
+                query = query.Where(course => course.DepartmentId == departmentId.Value);
             return await Sorting.ReadAsync(
                 query, pageQuery, "name", cancellationToken);
         }
@@ -58,19 +62,28 @@ namespace SchoolManagementASPBackend.Repositories.Courses
                 .FirstOrDefaultAsync(c => c.Code == code);
         }
 
-        public async Task<Course> UpdateAsync(Course course)
+        public Task<Course> UpdateAsync(Course course) =>
+            CurriculumWriteLock.ExecuteAsync(_context, async () =>
         {
+            if (await _context.CurriculumCourses.AnyAsync(placement =>
+                    placement.CourseId == course.Id && placement.Curriculum.Programme.DepartmentId != course.DepartmentId))
+                throw new ResourceHasActiveRecords("Moving this course would invalidate its curriculum placements.");
+
             await _context.SaveChangesAsync();
 
             return course;
-        }
+        });
 
-        public async Task<bool> DeleteAsync(Course course)
+        public Task<bool> DeleteAsync(Course course) =>
+            CurriculumWriteLock.ExecuteAsync(_context, async () =>
         {
+            if (await _context.CurriculumCourses.AnyAsync(placement => placement.CourseId == course.Id))
+                throw new ResourceHasActiveRecords("Remove this course's curriculum placements before deleting it.");
+
             _context.Courses.Remove(course);
 
             return await _context.SaveChangesAsync() > 0;
-        }
+        });
 
         public async Task<bool> DepartmentExistsAsync(int departmentId)
         {
