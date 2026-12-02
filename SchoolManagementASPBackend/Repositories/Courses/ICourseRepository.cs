@@ -1,5 +1,6 @@
 ﻿using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.DTOs.Courses;
 
 namespace SchoolManagementASPBackend.Repositories.Courses
 {
@@ -7,7 +8,9 @@ namespace SchoolManagementASPBackend.Repositories.Courses
     {
         Task<Course> CreateAsync(Course course);
 
-        Task<(List<Course> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int? departmentId = null);
+        Task<(List<Course> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int[]? departmentIds = null, int? facultyId = null, string? searchTerm = null);
+
+        Task<CourseOverviewResponse> GetOverviewAsync(CourseOverviewScope scope, CancellationToken cancellationToken);
 
         Task<Course?> GetByIdAsync(int id);
 

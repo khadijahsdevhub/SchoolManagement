@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Faculties;
 using SchoolManagementASPBackend.DTOs.Overview;

@@ -25,6 +25,8 @@ namespace SchoolManagementASPBackend.Exceptions
 
             var (statusCode, title, detail) = exception switch
             {
+                BulkCourseOfferingException bulk =>
+                    (bulk.StatusCode, Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(bulk.StatusCode), bulk.Message),
                
                 ArgumentException =>
                     (StatusCodes.Status400BadRequest,
@@ -103,6 +105,8 @@ namespace SchoolManagementASPBackend.Exceptions
 
             if (exception is DuplicateCurriculumPlacementException placementConflict)
                 problemDetails.Extensions["courseIds"] = placementConflict.CourseIds;
+            if (exception is BulkCourseOfferingException bulkError)
+                problemDetails.Extensions["courseIds"] = bulkError.CourseIds;
 
             await httpContext.Response.WriteAsJsonAsync(
                 problemDetails,

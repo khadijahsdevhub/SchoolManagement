@@ -92,8 +92,10 @@ builder.Services.AddScoped<IAcademicSessionRepository, AcademicSessionRepository
 builder.Services.AddScoped<IAcademicSessionService, AcademicSessionService>();
 builder.Services.AddScoped<ISemesterRepository, SemesterRepository>();
 builder.Services.AddScoped<ISemesterService, SemesterService>();
-builder.Services.AddScoped<ICourseOfferingRepository, CourseOfferingRepository>();
+builder.Services.AddScoped<CourseOfferingRepository>();
+builder.Services.AddScoped<ICourseOfferingRepository>(services => services.GetRequiredService<CourseOfferingRepository>());
 builder.Services.AddScoped<ICourseOfferingService, CourseOfferingService>();
+builder.Services.AddScoped<CurriculumOfferingService>();
 builder.Services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 builder.Services.AddScoped<IClassSessionRepository, ClassSessionRepository>();

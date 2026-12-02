@@ -39,11 +39,13 @@ namespace SchoolManagementASPBackend.Repositories.Semesters
             },
             x => x.Id);
 
-        public async Task<(List<Semester> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
+        public async Task<(List<Semester> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int? academicSessionId = null)
         {
-            var query = _context.Semesters
+            IQueryable<Semester> query = _context.Semesters
                 .AsNoTracking()
                 .Include(s => s.AcademicSession);
+            if (academicSessionId.HasValue)
+                query = query.Where(semester => semester.AcademicSessionId == academicSessionId.Value);
             return await Sorting.ReadAsync(
                 query, pageQuery, "startDate", cancellationToken);
         }

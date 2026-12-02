@@ -53,7 +53,8 @@ public sealed class CurriculumRepository(SchoolDbContext context)
             .ThenBy(placement => placement.Course.Code).ThenBy(placement => placement.Id)
             .Select(placement => new CurriculumPlacementResponse(
                 placement.Id, placement.CourseId, placement.Course.Code, placement.Course.Name,
-                placement.Course.CreditUnits, placement.Level, placement.StudyYear, placement.SemesterPosition, placement.Classification))
+                placement.Course.CreditUnits, placement.Level, placement.StudyYear, placement.SemesterPosition, placement.Classification,
+                placement.Course.DepartmentId, placement.Course.Department.Name))
             .ToListAsync(cancellationToken);
     }
 
@@ -87,17 +88,12 @@ public sealed class CurriculumRepository(SchoolDbContext context)
                         ? "This programme has no configured curriculum slots."
                         : "The requested level or study year and semester position do not form a valid curriculum slot.");
 
-                var courses = await context.Courses.AsNoTracking().Where(course => courseIds.Contains(course.Id))
+                var courses = await context.Courses.AsNoTracking().Include(course => course.Department)
+                    .Where(course => courseIds.Contains(course.Id))
                     .ToDictionaryAsync(course => course.Id, cancellationToken);
                 var missing = courseIds.Except(courses.Keys).Order().ToArray();
                 if (missing.Length > 0)
                     throw new ResourceNotFoundException($"Course IDs not found: {string.Join(", ", missing)}.");
-                var otherDepartment = courses.Values.Where(course => programme.DepartmentId != course.DepartmentId)
-                    .Select(course => course.Id).Order().ToArray();
-                if (otherDepartment.Length > 0)
-                    throw new InvalidResourceException(
-                        $"These course IDs must belong to the programme's department: {string.Join(", ", otherDepartment)}.");
-
                 var conflicts = await FindConflictsAsync(programmeId, assignmentId, courseIds, cancellationToken);
                 if (conflicts.Length > 0)
                     throw new DuplicateCurriculumPlacementException(conflicts);
@@ -127,7 +123,8 @@ public sealed class CurriculumRepository(SchoolDbContext context)
                 {
                     var course = courses[placement.CourseId];
                     return new CurriculumPlacementResponse(placement.Id, course.Id, course.Code, course.Name,
-                        course.CreditUnits, placement.Level, placement.StudyYear, placement.SemesterPosition, placement.Classification);
+                        course.CreditUnits, placement.Level, placement.StudyYear, placement.SemesterPosition, placement.Classification,
+                        course.DepartmentId, course.Department.Name);
                 }).ToArray();
             }, cancellationToken);
         }

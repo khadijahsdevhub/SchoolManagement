@@ -48,9 +48,9 @@ namespace SchoolManagementASPBackend.Services.Courses
             return MapToResponse(createdCourse);
         }
 
-        public async Task<CoursePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int? departmentId = null)
+        public async Task<CoursePaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int[]? departmentIds = null, int? facultyId = null, string? searchTerm = null)
         {
-            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken, departmentId);
+            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken, departmentIds, facultyId, searchTerm);
 
             var response = new CoursePaginationResponse
             {
@@ -59,6 +59,9 @@ namespace SchoolManagementASPBackend.Services.Courses
             response.SetPage(pageQuery, count);
             return response;
         }
+
+        public Task<CourseOverviewResponse> GetOverviewAsync(CourseOverviewScope scope, CancellationToken cancellationToken) =>
+            _repository.GetOverviewAsync(scope, cancellationToken);
 
         public async Task<CourseResponse> GetByIdAsync(int id)
         {
@@ -181,7 +184,9 @@ namespace SchoolManagementASPBackend.Services.Courses
                 Code = course.Code,
                 CreditUnits = course.CreditUnits,
                 DepartmentId = course.DepartmentId,
-                DepartmentName = course.Department.Name
+                DepartmentName = course.Department.Name,
+                FacultyId = course.Department.FacultyId,
+                FacultyName = course.Department.Faculty.Name
             };
         }
     }

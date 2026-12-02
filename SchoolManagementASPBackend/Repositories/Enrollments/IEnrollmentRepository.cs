@@ -25,7 +25,7 @@ namespace SchoolManagementASPBackend.Repositories.Enrollments
 
         Task<(List<Enrollment> Items, int TotalCount)> GetAllAsync(
             PageQuery pageQuery,
-            CancellationToken cancellationToken);
+            CancellationToken cancellationToken, int? courseOfferingId = null);
 
         Task<Enrollment> CreateAsync(
             Enrollment enrollment,

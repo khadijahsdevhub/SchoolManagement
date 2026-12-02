@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.CourseOfferings;
 using SchoolManagementASPBackend.Services.CourseOfferings;
@@ -30,10 +31,47 @@ namespace SchoolManagementASPBackend.Controllers.CourseOfferings
         }
 
         [HttpGet]
-        public async Task<ActionResult<CourseOfferingPaginationResponse>> GetAll([FromQuery] PageQuery pageQuery, CancellationToken cancellationToken)
+        public async Task<ActionResult<CourseOfferingPaginationResponse>> GetAll(
+            [FromQuery] PageQuery pageQuery, CancellationToken cancellationToken,
+            [FromQuery, Range(1, int.MaxValue)] int? courseId,
+            [FromQuery, Range(1, int.MaxValue)] int? academicSessionId,
+            [FromQuery, Range(1, int.MaxValue)] int? semesterId,
+            [FromQuery, Range(1, int.MaxValue)] int? departmentId,
+            [FromQuery, Range(1, int.MaxValue)] int? teacherId,
+            [FromQuery] string? searchTerm,
+            [FromQuery, Range(1, int.MaxValue)] int? programmeId)
         {
-            var courseOfferings = await _service.GetAllCourseOfferingsAsync(pageQuery, cancellationToken);
+            var courseOfferings = await _service.GetAllCourseOfferingsAsync(pageQuery, cancellationToken,
+                courseId, academicSessionId, semesterId, departmentId, teacherId, searchTerm, programmeId);
             return Ok(courseOfferings);
+        }
+
+        [HttpGet("curriculum")]
+        public async Task<ActionResult<CurriculumOfferingSlotResponse>> GetCurriculumSlot(
+            [FromQuery] CurriculumOfferingSlotRequest request, [FromServices] CurriculumOfferingService service,
+            CancellationToken cancellationToken)
+        {
+            return Ok(await service.GetSlotAsync(request, cancellationToken));
+        }
+
+        [HttpPost("bulk")]
+        public async Task<ActionResult<IReadOnlyList<CourseOfferingResponse>>> CreateBulk(
+            [FromBody] BulkCourseOfferingRequest request, [FromServices] CurriculumOfferingService service,
+            CancellationToken cancellationToken)
+        {
+            var created = await service.CreateBulkAsync(request, cancellationToken);
+            return StatusCode(StatusCodes.Status201Created, created);
+        }
+
+        [HttpGet("overview")]
+        public async Task<ActionResult<CourseOfferingOverviewResponse>> GetOverview(
+            [FromQuery, Range(1, int.MaxValue)] int? academicSessionId,
+            [FromQuery, Range(1, int.MaxValue)] int? semesterId,
+            [FromQuery, Range(1, int.MaxValue)] int? departmentId,
+            CancellationToken cancellationToken)
+        {
+            var scope = new CourseOfferingOverviewScope(academicSessionId, semesterId, departmentId);
+            return Ok(await _service.GetOverviewAsync(scope, cancellationToken));
         }
 
         [HttpGet("{id:int}")]

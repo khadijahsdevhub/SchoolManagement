@@ -38,10 +38,10 @@ namespace SchoolManagementASPBackend.Controllers.Teachers
 
         [HttpGet("department/{departmentId:int}")]
         public async Task<ActionResult<TeacherPaginationResponse>>
-            GetByDepartment([FromQuery] PageQuery pageQuery, int departmentId)
+            GetByDepartment([FromQuery] PageQuery pageQuery, int departmentId, [FromQuery] bool? isActive)
         {
             var response = await _service
-                .GetByDepartmentIdAsync(pageQuery, departmentId, HttpContext.RequestAborted);
+                .GetByDepartmentIdAsync(pageQuery, departmentId, HttpContext.RequestAborted, isActive);
 
             return Ok(response);
         }

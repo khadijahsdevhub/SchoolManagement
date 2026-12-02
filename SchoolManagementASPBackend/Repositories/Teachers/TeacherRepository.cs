@@ -59,13 +59,15 @@ namespace SchoolManagementASPBackend.Repositories.Teachers
                 defaultSecondary: x => x.User.LastName);
         }
 
-        public async Task<(List<Teacher> Items, int TotalCount)> GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken)
+        public async Task<(List<Teacher> Items, int TotalCount)> GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken, bool? isActive = null)
         {
             var query = _context.Teachers
                 .AsNoTracking()
                 .Include(t => t.User)
                 .Include(t => t.Department)
                 .Where(t => t.DepartmentId == departmentId);
+            if (isActive.HasValue)
+                query = query.Where(t => t.User.IsActive == isActive.Value);
             return await Sorting.ReadAsync(
                 query, pageQuery, "firstName", cancellationToken,
                 defaultSecondary: x => x.User.LastName);

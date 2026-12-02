@@ -29,5 +29,14 @@ namespace SchoolManagementASPBackend.DTOs.CourseOfferings
         [Required]
         public string SemesterName { get; set; } = string.Empty;
 
+        public string CourseCode { get; set; } = string.Empty;
+        public int DepartmentId { get; set; }
+        public string DepartmentName { get; set; } = string.Empty;
+        public int ActiveEnrollmentCount { get; set; }
+
+        public DateTime SemesterStartDate { get; set; }
+        public int AcademicSessionId { get; set; }
+        public string AcademicSessionName { get; set; } = string.Empty;
+
     }
 }

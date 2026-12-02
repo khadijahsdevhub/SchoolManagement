@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 ﻿namespace SchoolManagementASPBackend.DTOs.Enrollments
 {
     public class EnrollmentResponse
@@ -5,6 +7,9 @@
         public int Id { get; set; }
 
         public int StudentId { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? StudentName { get; set; }
         public string MatricNumber { get; set; } = string.Empty;
 
         public int CourseOfferingId { get; set; }

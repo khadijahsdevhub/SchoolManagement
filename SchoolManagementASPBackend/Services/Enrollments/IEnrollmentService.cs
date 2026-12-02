@@ -31,6 +31,6 @@ namespace SchoolManagementASPBackend.Services.Enrollments
 
         Task<EnrollmentPaginationResponse> GetAllAsync(
             PageQuery pageQuery,
-            CancellationToken cancellationToken);
+            CancellationToken cancellationToken, int? courseOfferingId = null);
     }
 }

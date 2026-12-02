@@ -9,6 +9,8 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
         public void Configure(EntityTypeBuilder<Semester> builder)
         {
             builder.HasKey(s => s.Id);
+            builder.ToTable(table => table.HasCheckConstraint("CK_Semesters_SemesterPosition",
+                "[SemesterPosition] IS NULL OR [SemesterPosition] IN (1, 2)"));
 
             builder.Property(s => s.Name)
                 .IsRequired()

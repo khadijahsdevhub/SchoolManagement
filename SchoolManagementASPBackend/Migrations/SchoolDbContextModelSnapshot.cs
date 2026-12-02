@@ -17,7 +17,7 @@ namespace SchoolManagementASPBackend.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -560,6 +560,9 @@ namespace SchoolManagementASPBackend.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<int?>("SemesterPosition")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -568,7 +571,10 @@ namespace SchoolManagementASPBackend.Migrations
                     b.HasIndex("AcademicSessionId", "Name")
                         .IsUnique();
 
-                    b.ToTable("Semesters");
+                    b.ToTable("Semesters", t =>
+                        {
+                            t.HasCheckConstraint("CK_Semesters_SemesterPosition", "[SemesterPosition] IS NULL OR [SemesterPosition] IN (1, 2)");
+                        });
                 });
 
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Student", b =>

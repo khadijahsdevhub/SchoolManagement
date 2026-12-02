@@ -11,7 +11,7 @@ namespace SchoolManagementASPBackend.Services.Teachers
 
         Task<TeacherPaginationResponse> GetByDepartmentIdAsync(
             PageQuery pageQuery,
-            int departmentId, CancellationToken cancellationToken);
+            int departmentId, CancellationToken cancellationToken, bool? isActive = null);
 
         Task<TeacherResponse> UpdateAsync(
             int id,

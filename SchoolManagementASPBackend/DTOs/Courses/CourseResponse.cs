@@ -26,5 +26,8 @@ namespace SchoolManagementASPBackend.DTOs.Courses
         [Required]
         public string DepartmentName { get; set; }
 
+        public int FacultyId { get; set; }
+        public string FacultyName { get; set; } = string.Empty;
+
     }
 }

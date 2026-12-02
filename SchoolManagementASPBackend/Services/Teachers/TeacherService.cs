@@ -43,7 +43,7 @@ namespace SchoolManagementASPBackend.Services.Teachers
         }
 
         public async Task<TeacherPaginationResponse>
-            GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken)
+            GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken, bool? isActive = null)
         {
             ValidateId(departmentId);
 
@@ -54,7 +54,7 @@ namespace SchoolManagementASPBackend.Services.Teachers
                     "Department not found.");
             }
 
-            var (items, count) = await _teacherRepository.GetByDepartmentIdAsync(pageQuery, departmentId, cancellationToken);
+            var (items, count) = await _teacherRepository.GetByDepartmentIdAsync(pageQuery, departmentId, cancellationToken, isActive);
 
             var response = new TeacherPaginationResponse
             {

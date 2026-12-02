@@ -71,10 +71,12 @@ namespace SchoolManagementASPBackend.Repositories.Enrollments
             },
             x => x.Id);
 
-        public async Task<(List<Enrollment> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
+        public async Task<(List<Enrollment> Items, int TotalCount)> GetAllAsync(
+            PageQuery pageQuery, CancellationToken cancellationToken, int? courseOfferingId = null)
         {
-            var query = WithDetails()
-                .AsNoTracking();
+            var query = WithDetails().AsNoTracking();
+            if (courseOfferingId.HasValue)
+                query = query.Where(enrollment => enrollment.CourseOfferingId == courseOfferingId.Value);
             return await Sorting.ReadAsync(
                 query, pageQuery, "enrollmentDate", cancellationToken, defaultDescending: true);
         }

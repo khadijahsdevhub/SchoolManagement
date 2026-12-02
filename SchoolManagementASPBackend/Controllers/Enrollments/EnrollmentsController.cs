@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.AspNetCore.Authorization;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Enrollments;
 using SchoolManagementASPBackend.Services.Enrollments;
@@ -72,10 +73,12 @@ namespace SchoolManagementASPBackend.Controllers.Enrollments
 
         [Authorize(Roles = "SchoolAdmin")]
         [HttpGet]
-        public async Task<ActionResult<EnrollmentPaginationResponse>> GetAll([FromQuery] PageQuery pageQuery)
+        public async Task<ActionResult<EnrollmentPaginationResponse>> GetAll(
+            [FromQuery] PageQuery pageQuery,
+            [FromQuery, Range(1, int.MaxValue)] int? courseOfferingId)
         {
             var response = await _service.GetAllAsync(
-                pageQuery, HttpContext.RequestAborted);
+                pageQuery, HttpContext.RequestAborted, courseOfferingId);
 
             return Ok(response);
         }

@@ -189,7 +189,7 @@ namespace SchoolManagementASPBackend.Services.Enrollments
 
             var response = new EnrollmentPaginationResponse
             {
-                Enrollments = items.Select(MapToResponse).ToList()
+                Enrollments = items.Select(enrollment => MapToResponse(enrollment)).ToList()
             };
             response.SetPage(pageQuery, count);
             return response;
@@ -215,13 +215,13 @@ namespace SchoolManagementASPBackend.Services.Enrollments
 
         public async Task<EnrollmentPaginationResponse> GetAllAsync(
             PageQuery pageQuery,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken, int? courseOfferingId = null)
         {
-            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken);
+            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken, courseOfferingId);
 
             var response = new EnrollmentPaginationResponse
             {
-                Enrollments = items.Select(MapToResponse).ToList()
+                Enrollments = items.Select(enrollment => MapToResponse(enrollment, includeStudentName: true)).ToList()
             };
             response.SetPage(pageQuery, count);
             return response;
@@ -272,7 +272,7 @@ namespace SchoolManagementASPBackend.Services.Enrollments
         }
 
         private static EnrollmentResponse MapToResponse(
-            Enrollment enrollment)
+            Enrollment enrollment, bool includeStudentName = false)
         {
             var offering = enrollment.CourseOffering;
 
@@ -281,6 +281,9 @@ namespace SchoolManagementASPBackend.Services.Enrollments
                 Id = enrollment.Id,
                 StudentId = enrollment.StudentId,
                 MatricNumber = enrollment.Student.MatricNumber,
+                StudentName = includeStudentName
+                    ? $"{enrollment.Student.User.FirstName} {enrollment.Student.User.LastName}"
+                    : null,
                 CourseOfferingId = enrollment.CourseOfferingId,
                 CourseCode = offering.Course.Code,
                 CourseName = offering.Course.Name,

@@ -11,7 +11,7 @@ namespace SchoolManagementASPBackend.Repositories.Teachers
 
         Task<(List<Teacher> Items, int TotalCount)> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken);
 
-        Task<(List<Teacher> Items, int TotalCount)> GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken);
+        Task<(List<Teacher> Items, int TotalCount)> GetByDepartmentIdAsync(PageQuery pageQuery, int departmentId, CancellationToken cancellationToken, bool? isActive = null);
 
         Task<Teacher> UpdateAsync(Teacher teacher);
 

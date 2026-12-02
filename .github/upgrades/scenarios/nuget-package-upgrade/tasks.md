@@ -9,5 +9,5 @@ Upgrade all explicitly referenced NuGet packages in the .NET 10 application and 
 ## Tasks
 - ✅ 01-production-packages: Upgrade production package references ([Content](tasks/01-production-packages/task.md), [Progress](tasks/01-production-packages/progress-details.md))
 - 🔲 01-production-packages: Upgrade production package references
-- 🔲 02-test-packages: Upgrade test package references
+- 🔄 02-test-packages: Upgrade test package references ([Content](tasks/02-test-packages/task.md))
 - 🔲 03-solution-validation: Validate the upgraded solution

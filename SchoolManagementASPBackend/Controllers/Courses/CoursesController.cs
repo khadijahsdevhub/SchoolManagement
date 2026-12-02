@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Courses;
+using SchoolManagementASPBackend.DTOs.Programmes;
 using SchoolManagementASPBackend.Services.Courses;
 using SchoolManagementASPBackend.Paging;
 using System.ComponentModel.DataAnnotations;
@@ -35,11 +36,26 @@ namespace SchoolManagementASPBackend.Controllers.Courses
 
         [HttpGet]
         public async Task<ActionResult<CoursePaginationResponse>> GetAll(
-            [FromQuery] PageQuery pageQuery, [FromQuery, Range(1, int.MaxValue)] int? departmentId)
+            [FromQuery] PageQuery pageQuery,
+            [FromQuery] ProgrammeDepartmentQuery departments,
+            [FromQuery, Range(1, int.MaxValue)] int? facultyId,
+            [FromQuery] string? searchTerm)
         {
-            var courses = await _service.GetAllAsync(pageQuery, HttpContext.RequestAborted, departmentId);
+            var departmentIds = departments.GetDepartmentIds(Request.Query["departmentId"].Count,
+                Request.Query.ContainsKey("departmentIds"));
+            var courses = await _service.GetAllAsync(pageQuery, HttpContext.RequestAborted, departmentIds, facultyId, searchTerm);
 
             return Ok(courses);
+        }
+
+        [HttpGet("overview")]
+        public async Task<ActionResult<CourseOverviewResponse>> GetOverview(
+            [FromQuery, Range(1, int.MaxValue)] int? facultyId,
+            [FromQuery, Range(1, int.MaxValue)] int? departmentId,
+            [FromQuery, Range(1, int.MaxValue)] int? semesterId,
+            CancellationToken cancellationToken)
+        {
+            return Ok(await _service.GetOverviewAsync(new CourseOverviewScope(facultyId, departmentId, semesterId), cancellationToken));
         }
 
         [HttpGet("{id:int}")]

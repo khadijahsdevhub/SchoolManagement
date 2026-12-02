@@ -1,4 +1,4 @@
-﻿using SchoolManagementASPBackend.DTOs.CourseOfferings;
+using SchoolManagementASPBackend.DTOs.CourseOfferings;
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.CourseOfferings;
@@ -23,14 +23,17 @@ namespace SchoolManagementASPBackend.Services.CourseOfferings
             _teacherRepository = teacherRepository;
             _semesterRepository = semesterRepository;
         }
-        public async Task<CourseOfferingPaginationResponse> GetAllCourseOfferingsAsync(PageQuery pageQuery, CancellationToken cancellationToken = default)
+        public async Task<CourseOfferingPaginationResponse> GetAllCourseOfferingsAsync(PageQuery pageQuery, CancellationToken cancellationToken = default,
+            int? courseId = null, int? academicSessionId = null, int? semesterId = null,
+            int? departmentId = null, int? teacherId = null, string? searchTerm = null, int? programmeId = null)
         {
 
-            var (items, count) = await _courseOfferingRepository.GetAllCourseOfferingsAsync(pageQuery, cancellationToken);
+            var (items, count) = await _courseOfferingRepository.GetAllCourseOfferingsAsync(pageQuery, cancellationToken,
+                courseId, academicSessionId, semesterId, departmentId, teacherId, searchTerm, programmeId);
 
             var response = new CourseOfferingPaginationResponse
             {
-                CourseOfferings = items.Select(MapToResponse).ToList()
+                CourseOfferings = items
             };
             response.SetPage(pageQuery, count);
             return response;
@@ -45,7 +48,7 @@ namespace SchoolManagementASPBackend.Services.CourseOfferings
             {
                 throw new ResourceNotFoundException("Course offering not found.");
             }
-            return MapToResponse(courseOffering);
+            return courseOffering;
         }
 
 
@@ -84,7 +87,7 @@ namespace SchoolManagementASPBackend.Services.CourseOfferings
                         courseOffering,
                         cancellationToken);
 
-            return MapToResponse(created);
+            return created;
         }
 
 
@@ -126,7 +129,7 @@ namespace SchoolManagementASPBackend.Services.CourseOfferings
 
              await _courseOfferingRepository.UpdateCourseOfferingAsync(id, updatedCourseOffering, cancellationToken);
 
-            // Retrieve the updated entity with its related navigation properties.
+            // Reload the projected response after saving.
             var updated =
                 await _courseOfferingRepository
                     .GetCourseOfferingByIdAsync(id, cancellationToken);
@@ -137,7 +140,7 @@ namespace SchoolManagementASPBackend.Services.CourseOfferings
                     "Course offering not found after updating.");
             }
 
-            return MapToResponse(updated);
+            return updated;
         }
 
         public async Task DeleteCourseOfferingAsync(int id, CancellationToken cancellationToken)
@@ -239,20 +242,8 @@ namespace SchoolManagementASPBackend.Services.CourseOfferings
 
 
 
-        private CourseOfferingResponse MapToResponse(CourseOffering courseOffering)
-        {
-            return new CourseOfferingResponse
-            {
-
-                Id = courseOffering.Id,
-                CourseId = courseOffering.CourseId,
-                CourseName = courseOffering.Course.Name,
-                TeacherId = courseOffering.TeacherId,
-                TeacherName = $"{courseOffering.Teacher.User.FirstName} {courseOffering.Teacher.User.LastName}",
-                SemesterId = courseOffering.SemesterId,
-                SemesterName = courseOffering.Semester.Name,
-            
-            };
-        }
+        public Task<CourseOfferingOverviewResponse> GetOverviewAsync(
+            CourseOfferingOverviewScope scope, CancellationToken cancellationToken) =>
+            _courseOfferingRepository.GetOverviewAsync(scope, cancellationToken);
     }
 }

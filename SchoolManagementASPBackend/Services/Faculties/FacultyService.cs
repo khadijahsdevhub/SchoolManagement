@@ -83,6 +83,7 @@ namespace SchoolManagementASPBackend.Services.Faculties
             };
         }
 
+
         public async Task<FacultyOverviewResponse> GetOverviewAsync(int[] facultyIds, CancellationToken cancellationToken)
         {
             var rows = await _repository.GetOverviewAsync(facultyIds, cancellationToken);
@@ -93,6 +94,7 @@ namespace SchoolManagementASPBackend.Services.Faculties
                 row.Id, row.Name, row.StudentCount, row.TeacherCount)).ToArray();
             return new(scope, totals, breakdown);
         }
+
 
         public async Task<FacultyResponse> GetByIdAsync(
             int id,

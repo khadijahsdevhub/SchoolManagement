@@ -52,6 +52,7 @@ namespace SchoolManagementASPBackend.Services.Semesters
             var semester = new Semester
             {
                 Name = name,
+                SemesterPosition = request.SemesterPosition ?? DefaultSemesterPosition(name),
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
                 EnrollmentStartDate = request.EnrollmentStartDate,
@@ -64,9 +65,9 @@ namespace SchoolManagementASPBackend.Services.Semesters
             return MapToResponse(created);
         }
 
-        public async Task<SemesterPaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken)
+        public async Task<SemesterPaginationResponse> GetAllAsync(PageQuery pageQuery, CancellationToken cancellationToken, int? academicSessionId = null)
         {
-            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken);
+            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken, academicSessionId);
 
             var response = new SemesterPaginationResponse
             {
@@ -136,6 +137,8 @@ namespace SchoolManagementASPBackend.Services.Semesters
             }
 
             semester.Name = name;
+            if (request.HasSemesterPosition)
+                semester.SemesterPosition = request.SemesterPosition;
             semester.StartDate = request.StartDate;
             semester.EndDate = request.EndDate;
             semester.EnrollmentStartDate = request.EnrollmentStartDate;
@@ -167,6 +170,13 @@ namespace SchoolManagementASPBackend.Services.Semesters
 
             return await _repository.DeleteAsync(semester);
         }
+
+        private static int? DefaultSemesterPosition(string name) => name.ToUpperInvariant() switch
+        {
+            "FIRST SEMESTER" => 1,
+            "SECOND SEMESTER" => 2,
+            _ => null
+        };
 
         private static string NormalizeName(string name)
         {
@@ -249,6 +259,7 @@ namespace SchoolManagementASPBackend.Services.Semesters
             return new SemesterResponse
             {
                 Id = semester.Id,
+                SemesterPosition = semester.SemesterPosition,
                 Name = semester.Name,
                 StartDate = semester.StartDate,
                 EndDate = semester.EndDate,

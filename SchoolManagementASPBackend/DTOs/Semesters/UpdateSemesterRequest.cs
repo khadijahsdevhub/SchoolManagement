@@ -4,6 +4,21 @@ namespace SchoolManagementASPBackend.DTOs.Semesters
 {
     public class UpdateSemesterRequest
     {
+        private int? _semesterPosition;
+
+        internal bool HasSemesterPosition { get; private set; }
+
+        [Range(1, 2)]
+        public int? SemesterPosition
+        {
+            get => _semesterPosition;
+            set
+            {
+                _semesterPosition = value;
+                HasSemesterPosition = true;
+            }
+        }
+
         [Required]
         [StringLength(50, MinimumLength = 3)]
         public string Name { get; set; } = string.Empty;
