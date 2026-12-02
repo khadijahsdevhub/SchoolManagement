@@ -1,0 +1,489 @@
+{
+  "settings": {
+    "components": {
+      "code": true,
+      "binaries": false
+    },
+    "targetId": ""
+  },
+  "analysisStartTime": "2026-11-26T17:00:49.8032243Z",
+  "analysisEndTime": "2026-11-26T17:01:44.3977701Z",
+  "privacyModeHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2270980",
+  "stats": {
+    "summary": {
+      "projects": 2,
+      "issues": 1,
+      "incidents": 16,
+      "effort": 0
+    },
+    "charts": {
+      "severity": {
+        "Mandatory": 0,
+        "Optional": 0,
+        "Potential": 0,
+        "Information": 16
+      },
+      "category": {
+        "Pkg": 16
+      }
+    }
+  },
+  "projects": [
+    {
+      "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+      "startingProject": true,
+      "issues": 1,
+      "storyPoints": 0,
+      "properties": {
+        "appName": "SchoolManagementASPBackend",
+        "projectKind": "AspNetCore",
+        "frameworks": [
+          "net10.0"
+        ],
+        "languages": [
+          "C#"
+        ],
+        "tools": [
+          "MSBuild"
+        ],
+        "isSdkStyle": true,
+        "isTestProject": false,
+        "numberOfFiles": 264,
+        "numberOfCodeFiles": 262,
+        "linesTotal": 26405,
+        "linesOfCode": 26377,
+        "totalApiScanned": 0,
+        "minLinesOfCodeToChange": 0,
+        "maxLinesOfCodeToChange": 0
+      },
+      "ruleInstances": [
+        {
+          "incidentId": "9506dbe0-d7b7-40f6-a07a-4ff4fadbbee9",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.AspNetCore.Authentication.JwtBearer\u0027 10.0.12; proposed upgrade to 10.0.15.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.AspNetCore.Authentication.JwtBearer, 10.0.12",
+              "protected": "Microsoft.AspNetCore.Authentication.JwtBearer, 10.0.12"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Microsoft.AspNetCore.Authentication.JwtBearer, 10.0.12",
+            "protectedSnippet": "Microsoft.AspNetCore.Authentication.JwtBearer, 10.0.12",
+            "label": "Microsoft.AspNetCore.Authentication.JwtBearer 10.0.12",
+            "properties": {
+              "PackageId": "Microsoft.AspNetCore.Authentication.JwtBearer",
+              "PackageVersion": "10.0.12",
+              "PackageNewVersion": "10.0.15",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "6651db8e-dca2-4f30-ba53-3605ffb9dec8",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.AspNetCore.Mvc.Testing\u0027 10.0.11; proposed upgrade to 10.0.15.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.AspNetCore.Mvc.Testing, 10.0.11",
+              "protected": "Microsoft.AspNetCore.Mvc.Testing, 10.0.11"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Microsoft.AspNetCore.Mvc.Testing, 10.0.11",
+            "protectedSnippet": "Microsoft.AspNetCore.Mvc.Testing, 10.0.11",
+            "label": "Microsoft.AspNetCore.Mvc.Testing 10.0.11",
+            "properties": {
+              "PackageId": "Microsoft.AspNetCore.Mvc.Testing",
+              "PackageVersion": "10.0.11",
+              "PackageNewVersion": "10.0.15",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "08e53c2a-629b-4338-8a1b-6cd87502f9b3",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.Data.SqlClient\u0027 7.0.2; proposed upgrade to 7.1.2.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.Data.SqlClient, 7.0.2",
+              "protected": "Microsoft.Data.SqlClient, 7.0.2"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Microsoft.Data.SqlClient, 7.0.2",
+            "protectedSnippet": "Microsoft.Data.SqlClient, 7.0.2",
+            "label": "Microsoft.Data.SqlClient 7.0.2",
+            "properties": {
+              "PackageId": "Microsoft.Data.SqlClient",
+              "PackageVersion": "7.0.2",
+              "PackageNewVersion": "7.1.2",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "5001034e-bcb3-46ad-a828-0339d30d60f2",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.EntityFrameworkCore.Design\u0027 10.0.11; proposed upgrade to 10.0.15.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.EntityFrameworkCore.Design, 10.0.11",
+              "protected": "Microsoft.EntityFrameworkCore.Design, 10.0.11"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Microsoft.EntityFrameworkCore.Design, 10.0.11",
+            "protectedSnippet": "Microsoft.EntityFrameworkCore.Design, 10.0.11",
+            "label": "Microsoft.EntityFrameworkCore.Design 10.0.11",
+            "properties": {
+              "PackageId": "Microsoft.EntityFrameworkCore.Design",
+              "PackageVersion": "10.0.11",
+              "PackageNewVersion": "10.0.15",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "e94ed7c5-990e-43bc-9320-30b180c947db",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.EntityFrameworkCore.SqlServer\u0027 10.0.11; proposed upgrade to 10.0.15.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.EntityFrameworkCore.SqlServer, 10.0.11",
+              "protected": "Microsoft.EntityFrameworkCore.SqlServer, 10.0.11"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Microsoft.EntityFrameworkCore.SqlServer, 10.0.11",
+            "protectedSnippet": "Microsoft.EntityFrameworkCore.SqlServer, 10.0.11",
+            "label": "Microsoft.EntityFrameworkCore.SqlServer 10.0.11",
+            "properties": {
+              "PackageId": "Microsoft.EntityFrameworkCore.SqlServer",
+              "PackageVersion": "10.0.11",
+              "PackageNewVersion": "10.0.15",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "ed7c6fcb-c7b6-4af3-b0fe-a7f08f12a6e8",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.EntityFrameworkCore.Tools\u0027 10.0.11; proposed upgrade to 11.0.0.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.EntityFrameworkCore.Tools, 10.0.11",
+              "protected": "Microsoft.EntityFrameworkCore.Tools, 10.0.11"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Microsoft.EntityFrameworkCore.Tools, 10.0.11",
+            "protectedSnippet": "Microsoft.EntityFrameworkCore.Tools, 10.0.11",
+            "label": "Microsoft.EntityFrameworkCore.Tools 10.0.11",
+            "properties": {
+              "PackageId": "Microsoft.EntityFrameworkCore.Tools",
+              "PackageVersion": "10.0.11",
+              "PackageNewVersion": "11.0.0",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "c31412b5-5247-46de-b651-10f92e4effcb",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Swashbuckle.AspNetCore.Swagger\u0027 10.2.3; proposed upgrade to 11.0.1.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Swashbuckle.AspNetCore.Swagger, 10.2.3",
+              "protected": "Swashbuckle.AspNetCore.Swagger, 10.2.3"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Swashbuckle.AspNetCore.Swagger, 10.2.3",
+            "protectedSnippet": "Swashbuckle.AspNetCore.Swagger, 10.2.3",
+            "label": "Swashbuckle.AspNetCore.Swagger 10.2.3",
+            "properties": {
+              "PackageId": "Swashbuckle.AspNetCore.Swagger",
+              "PackageVersion": "10.2.3",
+              "PackageNewVersion": "11.0.1",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "86501641-763e-4650-a0c2-c0e64049fc60",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Swashbuckle.AspNetCore.SwaggerGen\u0027 10.2.3; proposed upgrade to 11.0.1.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Swashbuckle.AspNetCore.SwaggerGen, 10.2.3",
+              "protected": "Swashbuckle.AspNetCore.SwaggerGen, 10.2.3"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Swashbuckle.AspNetCore.SwaggerGen, 10.2.3",
+            "protectedSnippet": "Swashbuckle.AspNetCore.SwaggerGen, 10.2.3",
+            "label": "Swashbuckle.AspNetCore.SwaggerGen 10.2.3",
+            "properties": {
+              "PackageId": "Swashbuckle.AspNetCore.SwaggerGen",
+              "PackageVersion": "10.2.3",
+              "PackageNewVersion": "11.0.1",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "235649a5-2dee-4924-b911-857e4eee310d",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Swashbuckle.AspNetCore.SwaggerUI\u0027 10.2.3; proposed upgrade to 11.0.1.",
+          "projectPath": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Swashbuckle.AspNetCore.SwaggerUI, 10.2.3",
+              "protected": "Swashbuckle.AspNetCore.SwaggerUI, 10.2.3"
+            },
+            "kind": "File",
+            "path": "SchoolManagementASPBackend\\SchoolManagementASPBackend.csproj",
+            "snippet": "Swashbuckle.AspNetCore.SwaggerUI, 10.2.3",
+            "protectedSnippet": "Swashbuckle.AspNetCore.SwaggerUI, 10.2.3",
+            "label": "Swashbuckle.AspNetCore.SwaggerUI 10.2.3",
+            "properties": {
+              "PackageId": "Swashbuckle.AspNetCore.SwaggerUI",
+              "PackageVersion": "10.2.3",
+              "PackageNewVersion": "11.0.1",
+              "PackageReplacements": null
+            }
+          }
+        }
+      ],
+      "features": []
+    },
+    {
+      "path": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+      "startingProject": true,
+      "issues": 1,
+      "storyPoints": 0,
+      "properties": {
+        "appName": "SchoolManagementASPBackend.Tests",
+        "projectKind": "DotNetCoreApp",
+        "frameworks": [
+          "net10.0"
+        ],
+        "languages": [
+          "C#"
+        ],
+        "tools": [
+          "MSBuild"
+        ],
+        "isSdkStyle": true,
+        "isTestProject": true,
+        "numberOfFiles": 13,
+        "numberOfCodeFiles": 11,
+        "linesTotal": 3422,
+        "linesOfCode": 1627,
+        "totalApiScanned": 0,
+        "minLinesOfCodeToChange": 0,
+        "maxLinesOfCodeToChange": 0
+      },
+      "ruleInstances": [
+        {
+          "incidentId": "3fffad59-b02e-436d-9d8a-a9b4c0b1bde5",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.AspNetCore.Mvc.Testing\u0027 10.0.11; proposed upgrade to 10.0.15.",
+          "projectPath": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.AspNetCore.Mvc.Testing, 10.0.11",
+              "protected": "Microsoft.AspNetCore.Mvc.Testing, 10.0.11"
+            },
+            "kind": "File",
+            "path": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+            "snippet": "Microsoft.AspNetCore.Mvc.Testing, 10.0.11",
+            "protectedSnippet": "Microsoft.AspNetCore.Mvc.Testing, 10.0.11",
+            "label": "Microsoft.AspNetCore.Mvc.Testing 10.0.11",
+            "properties": {
+              "PackageId": "Microsoft.AspNetCore.Mvc.Testing",
+              "PackageVersion": "10.0.11",
+              "PackageNewVersion": "10.0.15",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "4b5eee1f-35d3-4a39-9551-1ad44c90194f",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027coverlet.collector\u0027 6.0.4; proposed upgrade to 10.1.1.",
+          "projectPath": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "coverlet.collector, 6.0.4",
+              "protected": "coverlet.collector, 6.0.4"
+            },
+            "kind": "File",
+            "path": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+            "snippet": "coverlet.collector, 6.0.4",
+            "protectedSnippet": "coverlet.collector, 6.0.4",
+            "label": "coverlet.collector 6.0.4",
+            "properties": {
+              "PackageId": "coverlet.collector",
+              "PackageVersion": "6.0.4",
+              "PackageNewVersion": "10.1.1",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "f57bc508-17be-44c0-ae57-24918cb73aa3",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.EntityFrameworkCore.InMemory\u0027 10.0.7; proposed upgrade to 10.0.15.",
+          "projectPath": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.EntityFrameworkCore.InMemory, 10.0.7",
+              "protected": "Microsoft.EntityFrameworkCore.InMemory, 10.0.7"
+            },
+            "kind": "File",
+            "path": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+            "snippet": "Microsoft.EntityFrameworkCore.InMemory, 10.0.7",
+            "protectedSnippet": "Microsoft.EntityFrameworkCore.InMemory, 10.0.7",
+            "label": "Microsoft.EntityFrameworkCore.InMemory 10.0.7",
+            "properties": {
+              "PackageId": "Microsoft.EntityFrameworkCore.InMemory",
+              "PackageVersion": "10.0.7",
+              "PackageNewVersion": "10.0.15",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "2600b64f-f001-4573-afd5-2a7e0e589e93",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Microsoft.NET.Test.Sdk\u0027 17.14.1; proposed upgrade to 18.12.0.",
+          "projectPath": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Microsoft.NET.Test.Sdk, 17.14.1",
+              "protected": "Microsoft.NET.Test.Sdk, 17.14.1"
+            },
+            "kind": "File",
+            "path": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+            "snippet": "Microsoft.NET.Test.Sdk, 17.14.1",
+            "protectedSnippet": "Microsoft.NET.Test.Sdk, 17.14.1",
+            "label": "Microsoft.NET.Test.Sdk 17.14.1",
+            "properties": {
+              "PackageId": "Microsoft.NET.Test.Sdk",
+              "PackageVersion": "17.14.1",
+              "PackageNewVersion": "18.12.0",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "de9ae2bb-d33f-4f0c-9647-c6d5331f6292",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027Moq\u0027 4.20.72; proposed upgrade to 4.21.0.",
+          "projectPath": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Moq, 4.20.72",
+              "protected": "Moq, 4.20.72"
+            },
+            "kind": "File",
+            "path": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+            "snippet": "Moq, 4.20.72",
+            "protectedSnippet": "Moq, 4.20.72",
+            "label": "Moq 4.20.72",
+            "properties": {
+              "PackageId": "Moq",
+              "PackageVersion": "4.20.72",
+              "PackageNewVersion": "4.21.0",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "9480612b-791e-4ee5-9e27-9f7b3586f359",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027xunit\u0027 2.9.3 (included in this upgrade).",
+          "projectPath": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "xunit, 2.9.3",
+              "protected": "xunit, 2.9.3"
+            },
+            "kind": "File",
+            "path": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+            "snippet": "xunit, 2.9.3",
+            "protectedSnippet": "xunit, 2.9.3",
+            "label": "xunit 2.9.3",
+            "properties": {
+              "PackageId": "xunit",
+              "PackageVersion": "2.9.3",
+              "PackageNewVersion": "2.9.3",
+              "PackageReplacements": null
+            }
+          }
+        },
+        {
+          "incidentId": "81c0de0d-6592-4ec5-8dc3-b09db843f012",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027xunit.runner.visualstudio\u0027 3.1.4; proposed upgrade to 4.0.1.",
+          "projectPath": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "xunit.runner.visualstudio, 3.1.4",
+              "protected": "xunit.runner.visualstudio, 3.1.4"
+            },
+            "kind": "File",
+            "path": "StudentApi.Tests\\SchoolManagementASPBackend.Tests.csproj",
+            "snippet": "xunit.runner.visualstudio, 3.1.4",
+            "protectedSnippet": "xunit.runner.visualstudio, 3.1.4",
+            "label": "xunit.runner.visualstudio 3.1.4",
+            "properties": {
+              "PackageId": "xunit.runner.visualstudio",
+              "PackageVersion": "3.1.4",
+              "PackageNewVersion": "4.0.1",
+              "PackageReplacements": null
+            }
+          }
+        }
+      ],
+      "features": []
+    }
+  ],
+  "rules": {
+    "Pkg.0001": {
+      "id": "Pkg.0001",
+      "isFeature": false,
+      "description": "Project references a package included in this upgrade.\n\nThe project references one of the packages being upgraded. This finding records the reference (current and proposed version) so the assessment lists every affected project even when no breaking API changes were detected.",
+      "label": "Project references an upgraded package",
+      "severity": "Information",
+      "effort": 0
+    }
+  }
+}

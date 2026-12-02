@@ -3,255 +3,361 @@ using Moq;
 using SchoolManagementASPBackend.DTOs.Students;
 using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
-using SchoolManagementASPBackend.Repositories;
-using SchoolManagementASPBackend.Services;
+using SchoolManagementASPBackend.Repositories.Students;
+using SchoolManagementASPBackend.Services.Students;
 
 namespace SchoolManagementASPBackend.Tests
 {
     public class StudentServiceTests
     {
+
+        private readonly Mock<IStudentRepository> _repositoryMock = new();
+        private readonly Mock<ILogger<StudentService>> _loggerMock = new();
+
+        private StudentService CreateService() =>
+       new(_repositoryMock.Object, _loggerMock.Object);
+
+        private static CreateStudentRequest ValidRequest() => new()
+        {
+            UserId = 10,
+            ProgrammeId = 2,
+            AdmissionYear = DateTime.UtcNow.Year,
+            Level = 100
+        };
+
+        private static Student CreateStudent() => new()
+        {
+            Id = 15,
+            UserId = 10,
+            ProgrammeId = 2,
+            AdmissionYear = DateTime.UtcNow.Year,
+            Level = 100,
+            MatricNumber = "U-CS/2026/0023",
+            User = new User
+            {
+                Id = 10,
+                FirstName = "John",
+                LastName = "Doe",
+                Email = "john@example.com"
+            },
+            Programme = new Programme
+            {
+                Id = 2,
+                Name = "Computer Science"
+            }
+        };
+
         [Fact]
         public async Task GetStudentByIdAsync_ValidId_ReturnsStudent()
         {
             // Arrange
-            var student = new Student
-            {
-                Id = 15,
-                Name = "John",
-                Score = 85,
-                Email = "john@example.com"
-            };
-            var repositoryMock = new Mock<IStudentRepository>();
+            var student = CreateStudent();
 
-            repositoryMock
-                .Setup(r => r.GetStudentByIdAsync(15))
-                .ReturnsAsync(student);
+            _repositoryMock
+           .Setup(r => r.GetStudentByIdAsync(
+               15, It.IsAny<CancellationToken>()))
+           .ReturnsAsync(student);
 
-            var loggerMock = new Mock<ILogger<StudentService>>();
+            var service = CreateService();
 
-            var service = new StudentService(
-                repositoryMock.Object,
-                loggerMock.Object);
+            var result = await service.GetStudentByIdAsync(
+                15, CancellationToken.None);
 
-            // Act
-            var result = await service.GetStudentByIdAsync(15);
-
-            // Assert
             Assert.NotNull(result);
             Assert.Equal(15, result.Id);
-            Assert.Equal("John", result.Name);
-            Assert.Equal(85, result.Score);
-
-            repositoryMock.Verify(
-    r => r.GetStudentByIdAsync(15),
-    Times.Once);
+            Assert.Equal(10, result.UserId);
+            Assert.Equal("John", result.FirstName);
+            Assert.Equal("Doe", result.LastName);
+            Assert.Equal("john@example.com", result.Email);
+            Assert.Equal("U-CS/2026/0023", result.MatricNumber);
+            Assert.Equal("Computer Science", result.ProgrammeName);
 
         }
 
         [Fact]
         public async Task GetStudentByIdAsync_InvalidId_ThrowsException()
         {
-            // Arrange
-            var repositoryMock = new Mock<IStudentRepository>();
-            var loggerMock = new Mock<ILogger<StudentService>>();
+            var service = CreateService();
 
-            var service = new StudentService(
-                repositoryMock.Object,
-                loggerMock.Object);
+            var exception = await Assert.ThrowsAsync<InvalidResourceIdException>(
+                () => service.GetStudentByIdAsync(
+                    0, CancellationToken.None));
 
-            // Act & Assert
-            var exception = await Assert.ThrowsAsync<InvalidStudentIdException>(() => service.GetStudentByIdAsync(-1));
-            Assert.Equal("Student ID must be greater than zero.", exception.Message);
-            repositoryMock.Verify(
-                    r => r.GetStudentByIdAsync(-1),
-                    Times.Never);
+            Assert.Equal(
+                "Student ID must be greater than zero.",
+                exception.Message);
+
+            _repositoryMock.Verify(
+                r => r.GetStudentByIdAsync(
+                    It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                Times.Never);
         }
 
         [Fact]
-        public async Task CreateStudentAsync_ValidStudent_ReturnsCreatedStudentId()
+        public async Task GetStudentByIdAsync_UnknownId_ReturnsNull()
         {
-            // Arrange
-            var student = new Student
-            {
-                Name = "John",
-                Score = 85,
-                Email = "john@example.com"
-            };
+            _repositoryMock
+                .Setup(r => r.GetStudentByIdAsync(
+                    999, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Student?)null);
 
-            var repositoryMock = new Mock<IStudentRepository>();
+            var service = CreateService();
 
-            repositoryMock
-                .Setup(r => r.CreateStudentAsync(student))
-                .ReturnsAsync(15);
+            var result = await service.GetStudentByIdAsync(
+                999, CancellationToken.None);
 
-            var loggerMock = new Mock<ILogger<StudentService>>();
-            var service = new StudentService(
-                             repositoryMock.Object,
-                                 loggerMock.Object);
-            // Act
-            var result = await service.CreateStudentAsync(student);
-
-            // Assert
-            Assert.Equal(15, result);
-
-            repositoryMock.Verify(
-                 r => r.CreateStudentAsync(student),
-                Times.Once);
-        }
-
-
-        [Fact]
-        public async Task CreateStudentAsync_InvalidName_ThrowsArgumentException()
-        {
-            // Arrange
-            var student = new Student
-            {
-                Name = "",
-                Score = 85,
-                Email = "john@example.com"
-            };
-
-            var repositoryMock = new Mock<IStudentRepository>();
-            var loggerMock = new Mock<ILogger<StudentService>>();
-
-            var service = new StudentService(
-                repositoryMock.Object,
-                loggerMock.Object);
-
-
-            // Act & Assert
-
-            var exception = await Assert.ThrowsAsync<ArgumentException>(() => service.CreateStudentAsync(student));
-            Assert.Equal("Name is required.", exception.Message);
-            repositoryMock.Verify(
-                    r => r.CreateStudentAsync(student),
-                    Times.Never);
-        }
-
-        [Theory]
-        [InlineData(0)]
-        [InlineData(100)]
-        public async Task CreateStudentAsync_ValidScore_CreatesStudent(
-    int score)
-        {
-            //Arrange
-            var student = new Student
-            {
-                Name = "John",
-                Score = score,
-                Email = "john@example.com"
-            };
-
-            var repositoryMock = new Mock<IStudentRepository>();
-            repositoryMock
-                .Setup(r => r.CreateStudentAsync(student))
-                .ReturnsAsync(15);
-
-            var loggerMock = new Mock<ILogger<StudentService>>();
-            var service = new StudentService(
-                repositoryMock.Object,
-                loggerMock.Object);
-
-            //Act 
-            var result = await service.CreateStudentAsync(student);
-
-            //Assert
-            Assert.Equal(15, result);
-
-            repositoryMock.Verify(
-                r => r.CreateStudentAsync(student),
-                Times.Once);
-
-        }
-
-        [Theory]
-        [InlineData(-1)]
-        [InlineData(101)]
-        public async Task CreateStudentAsync_InvalidScore_ThrowsArgumentException(int invalidScore)
-        {
-            // Arrange
-            var student = new Student
-            {
-                Name = "John",
-                Score = invalidScore,
-                Email = "john@example.com"
-            };
-
-            var repositoryMock = new Mock<IStudentRepository>();
-            var loggerMock = new Mock<ILogger<StudentService>>();
-
-            var service = new StudentService(
-                repositoryMock.Object,
-                loggerMock.Object);
-
-            // Act & Assert
-            var exception = await Assert.ThrowsAsync<ArgumentException>(() => service.CreateStudentAsync(student));
-            Assert.Equal("Score must be between 0 and 100.", exception.Message);
-            repositoryMock.Verify(
-                    r => r.CreateStudentAsync(student),
-                    Times.Never);
+            Assert.Null(result);
         }
 
         [Fact]
-        public void MapStudentResponse_ValidStudent_ReturnsStudentResponse()
+        public async Task CreateStudentAsync_ValidRequest_ReturnsStudentResponse()
         {
-            // Arrange
-            var student = new Student
-            {
-                Id = 15,
-                Name = "John",
-                Score = 85,
-                Email = "john@example.com"
-            };
+            var request = ValidRequest();
+            var student = CreateStudent();
 
-            var repositoryMock = new Mock<IStudentRepository>();
-            var loggerMock = new Mock<ILogger<StudentService>>();
+            _repositoryMock
+                .Setup(r => r.UserExistsAsync(
+                    request.UserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
 
-            var service = new StudentService(
-                repositoryMock.Object,
-                loggerMock.Object);
+            _repositoryMock
+                .Setup(r => r.StudentProfileExistsAsync(
+                    request.UserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false);
 
-            // Act
-            var result = service.MapStudentResponse(student);
+            _repositoryMock
+                .Setup(r => r.ProgrammeExistsAsync(
+                    request.ProgrammeId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
 
-            // Assert
-            Assert.NotNull(result);
+            _repositoryMock
+                .Setup(r => r.CreateStudentAsync(
+                    It.IsAny<Student>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(student.Id);
+
+            _repositoryMock
+                .Setup(r => r.GetStudentByIdAsync(
+                    student.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(student);
+
+            var service = CreateService();
+
+            var result = await service.CreateStudentAsync(
+                request, CancellationToken.None);
+
             Assert.Equal(student.Id, result.Id);
-            Assert.Equal(student.Name, result.Name);
-            Assert.Equal(student.Score, result.Score);
-            Assert.Equal(student.Email, result.Email);
+            Assert.Equal(student.UserId, result.UserId);
+            Assert.Equal(student.MatricNumber, result.MatricNumber);
+
+            _repositoryMock.Verify(
+                r => r.CreateStudentAsync(
+                    It.Is<Student>(s =>
+                        s.UserId == request.UserId &&
+                        s.ProgrammeId == request.ProgrammeId &&
+                        s.AdmissionYear == request.AdmissionYear &&
+                        s.Level == request.Level),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
         }
 
         [Fact]
-        public void MapCreateStudentRequest_ValidRequest_ReturnsStudent()
+        public async Task CreateStudentAsync_UnknownUser_ThrowsResourceNotFoundException()
         {
-            var student = new Student {
-                Name = "Jane",
-                Score = 90,
-                Email = "jane@example.com"
+            var request = ValidRequest();
+
+            _repositoryMock
+                .Setup(r => r.UserExistsAsync(
+                    request.UserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false);
+
+            var service = CreateService();
+
+            await Assert.ThrowsAsync<ResourceNotFoundException>(
+                () => service.CreateStudentAsync(
+                    request, CancellationToken.None));
+
+            _repositoryMock.Verify(
+                r => r.CreateStudentAsync(
+                    It.IsAny<Student>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task CreateStudentAsync_ExistingStudentProfile_ThrowsArgumentException()
+        {
+            var request = ValidRequest();
+
+            _repositoryMock
+                .Setup(r => r.UserExistsAsync(
+                    request.UserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            _repositoryMock
+                .Setup(r => r.StudentProfileExistsAsync(
+                    request.UserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            var service = CreateService();
+
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => service.CreateStudentAsync(
+                    request, CancellationToken.None));
+
+            _repositoryMock.Verify(
+                r => r.CreateStudentAsync(
+                    It.IsAny<Student>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Theory]
+        [InlineData(1999)]
+        [InlineData(2100)]
+        public async Task CreateStudentAsync_InvalidAdmissionYear_ThrowsArgumentException(
+            int year)
+        {
+            var request = ValidRequest();
+            request.AdmissionYear = year;
+
+            var service = CreateService();
+
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => service.CreateStudentAsync(
+                    request, CancellationToken.None));
+
+            _repositoryMock.Verify(
+                r => r.CreateStudentAsync(
+                    It.IsAny<Student>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Theory]
+        [InlineData(50)]
+        [InlineData(150)]
+        [InlineData(1000)]
+        public async Task CreateStudentAsync_InvalidLevel_ThrowsArgumentException(
+            int level)
+        {
+            var request = ValidRequest();
+            request.Level = level;
+
+            _repositoryMock
+                .Setup(r => r.UserExistsAsync(
+                    request.UserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            _repositoryMock
+                .Setup(r => r.StudentProfileExistsAsync(
+                    request.UserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false);
+
+            _repositoryMock
+                .Setup(r => r.ProgrammeExistsAsync(
+                    request.ProgrammeId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            var service = CreateService();
+
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => service.CreateStudentAsync(
+                    request, CancellationToken.None));
+
+            _repositoryMock.Verify(
+                r => r.CreateStudentAsync(
+                    It.IsAny<Student>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task UpdateStudentAsync_ValidLevel_UpdatesStudent()
+        {
+            var existing = CreateStudent();
+            var request = ValidRequest();
+            request.Level = 200;
+
+            _repositoryMock
+                .Setup(r => r.GetStudentByIdAsync(
+                    existing.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(existing);
+
+            _repositoryMock
+                .Setup(r => r.UpdateStudentAsync(
+                    It.IsAny<Student>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Student student, CancellationToken _) => student);
+
+            var service = CreateService();
+
+            var result = await service.UpdateStudentAsync(
+                existing.Id, request, CancellationToken.None);
+
+            Assert.Equal(200, result.Level);
+
+            _repositoryMock.Verify(
+                r => r.UpdateStudentAsync(
+                    It.Is<Student>(s => s.Level == 200),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+
+        [Fact]
+        public async Task UpdateStudentAsync_UnknownStudent_ThrowsResourceNotFoundException()
+        {
+            _repositoryMock
+                .Setup(r => r.GetStudentByIdAsync(
+                    999, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Student?)null);
+
+            var service = CreateService();
+
+            await Assert.ThrowsAsync<ResourceNotFoundException>(
+                () => service.UpdateStudentAsync(
+                    999, ValidRequest(), CancellationToken.None));
+
+            _repositoryMock.Verify(
+                r => r.UpdateStudentAsync(
+                    It.IsAny<Student>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task GetStudentsAsync_InvalidPage_ThrowsArgumentException()
+        {
+            var parameters = new StudentQueryParameters { Page = 0 };
+
+            var service = CreateService();
+
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => service.GetStudentsAsync(
+                    parameters, CancellationToken.None));
+
+            _repositoryMock.Verify(
+                r => r.GetStudentsAsync(
+                    It.IsAny<StudentQueryParameters>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task GetStudentsAsync_InvalidSortField_ThrowsArgumentException()
+        {
+            var parameters = new StudentQueryParameters
+            {
+                Page = 1,
+                PageSize = 10,
+                SortBy = "password"
             };
 
-            var repositoryMock = new Mock<IStudentRepository>();
-            var loggerMock = new Mock<ILogger<StudentService>>();
+            var service = CreateService();
 
-            var service = new StudentService(
-                repositoryMock.Object,
-                loggerMock.Object);
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => service.GetStudentsAsync(
+                    parameters, CancellationToken.None));
 
-            // Act
-            var result = service.MapCreateStudentRequest(new CreateStudentRequest
-            {
-                Name = student.Name,
-                Score = student.Score,
-                Email = student.Email
-            });
-
-            // Assert
-            Assert.NotNull(result);
-            Assert.Equal(student.Name, result.Name);
-            Assert.Equal(student.Score, result.Score);
-            Assert.Equal(student.Email, result.Email);
-
+            _repositoryMock.Verify(
+                r => r.GetStudentsAsync(
+                    It.IsAny<StudentQueryParameters>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Never);
         }
     }
-}
+
+    }

@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc.Testing;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace SchoolManagementASPBackend.Tests
@@ -17,6 +19,18 @@ namespace SchoolManagementASPBackend.Tests
                         ["ConnectionStrings:SchoolDatabase"] =
                             "Server=(localdb)\\MSSQLLocalDB;Database=SchoolManagementTestDB;Trusted_Connection=True;TrustServerCertificate=True;"
                     });
+            });
+
+            builder.ConfigureServices(services =>
+            {
+                services.AddAuthentication(options =>
+                {
+                    options.DefaultAuthenticateScheme = "Test";
+                    options.DefaultChallengeScheme = "Test";
+                })
+                .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
+                    "Test",
+                    _ => { });
             });
 
             return base.CreateHost(builder);
