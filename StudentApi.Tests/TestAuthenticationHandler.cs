@@ -39,6 +39,9 @@ public class TestAuthenticationHandler : AuthenticationHandler<AuthenticationSch
                 new Claim("permission", permission));
         }
 
+        if (Request.Headers.TryGetValue("X-Test-UserId", out var userId))
+            claims.Add(new Claim(ClaimTypes.NameIdentifier, userId.ToString()));
+
         var identity = new ClaimsIdentity(
             claims,
             Scheme.Name);

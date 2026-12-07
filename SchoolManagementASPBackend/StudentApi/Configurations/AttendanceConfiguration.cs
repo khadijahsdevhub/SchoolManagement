@@ -12,6 +12,7 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
                 .IsRequired();
 
             builder.HasKey(a => a.Id);
+            builder.Property(a => a.RowVersion).IsRowVersion();
 
             builder.Property(a => a.StudentId)
                 .IsRequired();

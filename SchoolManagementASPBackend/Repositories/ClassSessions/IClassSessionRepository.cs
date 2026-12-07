@@ -1,4 +1,5 @@
-﻿using SchoolManagementASPBackend.Models;
+﻿using SchoolManagementASPBackend.DTOs.ClassSessions;
+using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Paging;
 
 namespace SchoolManagementASPBackend.Repositories.ClassSessions
@@ -12,6 +13,7 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
         Task<(List<ClassSession> Items, int TotalCount)> GetAllAsync(
             PageQuery pageQuery,
             int? courseOfferingId,
+            int? semesterId,
             DateTime? from,
             DateTime? to,
             bool isAdmin,
@@ -19,6 +21,9 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
             bool canViewAsStudent,
             int userId,
             CancellationToken cancellationToken);
+
+        Task<ClassSessionOverviewResponse> GetOverviewAsync(
+            ClassSessionOverviewScope scope, DateTime asOfUtc, CancellationToken cancellationToken);
 
         Task<ClassSession?> GetByIdAsync(
             int id,

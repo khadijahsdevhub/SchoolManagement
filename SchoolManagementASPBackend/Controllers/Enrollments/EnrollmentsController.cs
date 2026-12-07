@@ -75,12 +75,27 @@ namespace SchoolManagementASPBackend.Controllers.Enrollments
         [HttpGet]
         public async Task<ActionResult<EnrollmentPaginationResponse>> GetAll(
             [FromQuery] PageQuery pageQuery,
-            [FromQuery, Range(1, int.MaxValue)] int? courseOfferingId)
+            [FromQuery, Range(1, int.MaxValue)] int? courseOfferingId,
+            [FromQuery, Range(1, int.MaxValue)] int? semesterId,
+            [FromQuery] string? status,
+            [FromQuery] string? searchTerm)
         {
+            // MVC binds blank strings as null. Only an omitted status means all statuses.
+            if (status is null && Request.Query.ContainsKey(nameof(status)))
+                status = string.Empty;
+
             var response = await _service.GetAllAsync(
-                pageQuery, HttpContext.RequestAborted, courseOfferingId);
+                pageQuery, HttpContext.RequestAborted, courseOfferingId, semesterId, status, searchTerm);
 
             return Ok(response);
+        }
+
+        [Authorize(Roles = "SchoolAdmin")]
+        [HttpGet("overview")]
+        public async Task<ActionResult<EnrollmentOverviewResponse>> GetOverview(
+            [FromQuery, Range(1, int.MaxValue)] int semesterId, CancellationToken cancellationToken)
+        {
+            return Ok(await _service.GetOverviewAsync(semesterId, cancellationToken));
         }
 
         [Authorize(Roles = "SchoolAdmin")]

@@ -12,6 +12,7 @@ using SchoolManagementASPBackend.Repositories.CourseOfferings;
 using SchoolManagementASPBackend.Repositories.Courses;
 using SchoolManagementASPBackend.Repositories.Departments;
 using SchoolManagementASPBackend.Repositories.Enrollments;
+using SchoolManagementASPBackend.Repositories.Overview;
 using SchoolManagementASPBackend.Repositories.Faculties;
 using SchoolManagementASPBackend.Repositories.Programmes;
 using SchoolManagementASPBackend.Repositories.Results;
@@ -26,6 +27,7 @@ using SchoolManagementASPBackend.Services.CourseOfferings;
 using SchoolManagementASPBackend.Services.Courses;
 using SchoolManagementASPBackend.Services.Departments;
 using SchoolManagementASPBackend.Services.Enrollments;
+using SchoolManagementASPBackend.Services.Overview;
 using SchoolManagementASPBackend.Services.Faculties;
 using SchoolManagementASPBackend.Services.Programmes;
 using SchoolManagementASPBackend.Services.Results;
@@ -65,6 +67,10 @@ builder.Services.AddDbContext<SchoolDbContext>(options =>
 
 // Controllers
 builder.Services.AddControllers();
+builder.Services.AddScoped<IAttendanceRegisterRepository, AttendanceRegisterRepository>();
+builder.Services.AddScoped<AttendanceRegisterService>();
+builder.Services.AddScoped<IAttendanceSessionSummaryRepository, AttendanceSessionSummaryRepository>();
+builder.Services.AddScoped<AttendanceSessionSummaryService>();
 
 // Application services
 builder.Services.AddScoped<IPasswordHasher, PasswordHasherService>();
@@ -74,6 +80,8 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services.AddScoped<IStudentRepository, StudentRepository>();
 builder.Services.AddScoped<IStudentService, StudentService>();
+builder.Services.AddScoped<PeopleOverviewRepository>();
+builder.Services.AddScoped<PeopleOverviewService>();
 builder.Services.AddScoped<ITeacherInvitationRepository, TeacherInvitationRepository>();
 builder.Services.AddScoped<ITeacherInvitationService, TeacherInvitationService>();
 builder.Services.AddScoped<ITeacherRepository, TeacherRepository>();

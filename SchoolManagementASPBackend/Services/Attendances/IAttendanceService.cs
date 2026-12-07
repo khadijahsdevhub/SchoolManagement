@@ -1,10 +1,15 @@
 ﻿using SchoolManagementASPBackend.DTOs.Attendances;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.DTOs.Students;
 
 namespace SchoolManagementASPBackend.Services.Attendances
 {
     public interface IAttendanceService
     {
+        Task<StudentAttendancePage> GetStudentAttendanceAsync(
+            int studentId, PageQuery pageQuery, int? academicSessionId, int? semesterId, int? courseId,
+            CancellationToken cancellationToken);
+
         Task<AttendanceResponse> MarkAsync(
             AttendanceRequest request, int userId,
             bool isAdmin, CancellationToken ct);

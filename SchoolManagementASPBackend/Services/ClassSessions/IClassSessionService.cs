@@ -14,10 +14,14 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
         Task<ClassSessionPaginationResponse> GetAllAsync(
             PageQuery pageQuery,
             int? courseOfferingId,
+            int? semesterId,
             DateTime? from,
             DateTime? to,
             ClaimsPrincipal user,
             CancellationToken cancellationToken);
+
+        Task<ClassSessionOverviewResponse> GetOverviewAsync(
+            ClassSessionOverviewScope scope, CancellationToken cancellationToken);
 
         Task<ClassSessionResponse> GetByIdAsync(
             int id,

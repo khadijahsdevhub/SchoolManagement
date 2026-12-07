@@ -1,7 +1,10 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using SchoolManagementASPBackend.DTOs.Teachers;
+using SchoolManagementASPBackend.DTOs.Overview;
+using SchoolManagementASPBackend.Services.Overview;
 using SchoolManagementASPBackend.Services.Teachers;
 using SchoolManagementASPBackend.Paging;
 
@@ -26,6 +29,15 @@ namespace SchoolManagementASPBackend.Controllers.Teachers
             var response = await _service.GetAllAsync(pageQuery, HttpContext.RequestAborted);
 
             return Ok(response);
+        }
+
+        [HttpGet("overview")]
+        public async Task<ActionResult<TeacherOverviewResponse>> GetOverview(
+            [FromQuery, Range(1, int.MaxValue)] int? facultyId,
+            [FromQuery, Range(1, int.MaxValue)] int? departmentId,
+            [FromServices] PeopleOverviewService overviewService, CancellationToken cancellationToken)
+        {
+            return Ok(await overviewService.GetTeachersAsync(facultyId, departmentId, cancellationToken));
         }
 
         [HttpGet("{id:int}")]

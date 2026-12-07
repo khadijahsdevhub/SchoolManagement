@@ -1,4 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
+using SchoolManagementASPBackend.DTOs.Enrollments;
 
 namespace SchoolManagementASPBackend.DTOs.CourseOfferings
 {
@@ -33,6 +35,9 @@ namespace SchoolManagementASPBackend.DTOs.CourseOfferings
         public int DepartmentId { get; set; }
         public string DepartmentName { get; set; } = string.Empty;
         public int ActiveEnrollmentCount { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public EnrollmentCounts? EnrollmentCounts { get; set; }
 
         public DateTime SemesterStartDate { get; set; }
         public int AcademicSessionId { get; set; }

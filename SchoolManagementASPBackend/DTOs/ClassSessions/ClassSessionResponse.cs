@@ -9,6 +9,7 @@
         public DateTime EndTime { get; set; }
 
         public int CourseOfferingId { get; set; }
+        public string CourseCode { get; set; } = null!;
         public string CourseName { get; set; } = null!;
         public string TeacherName { get; set; } = null!;
         public string SemesterName { get; set; } = null!;

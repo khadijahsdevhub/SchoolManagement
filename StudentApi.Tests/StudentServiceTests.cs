@@ -183,7 +183,7 @@ namespace SchoolManagementASPBackend.Tests
         }
 
         [Fact]
-        public async Task CreateStudentAsync_ExistingStudentProfile_ThrowsArgumentException()
+        public async Task CreateStudentAsync_ExistingStudentProfile_ThrowsDuplicateResourceException()
         {
             var request = ValidRequest();
 
@@ -199,7 +199,7 @@ namespace SchoolManagementASPBackend.Tests
 
             var service = CreateService();
 
-            await Assert.ThrowsAsync<ArgumentException>(
+            await Assert.ThrowsAsync<DuplicateResourceException>(
                 () => service.CreateStudentAsync(
                     request, CancellationToken.None));
 

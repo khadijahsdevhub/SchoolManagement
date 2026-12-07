@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SchoolManagementASPBackend.DTOs.Students;
+using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 using System.Data;
@@ -45,9 +46,53 @@ namespace SchoolManagementASPBackend.Repositories.Students
                     cancellationToken);
         }
 
+        public Task<Student?> GetAdminStudentByIdAsync(int id, bool trackChanges, CancellationToken cancellationToken)
+        {
+            var query = _context.Students
+                .Include(student => student.User)
+                .Include(student => student.Programme)
+                    .ThenInclude(programme => programme.Department)
+                        .ThenInclude(department => department.Faculty);
+            return (trackChanges ? query.AsTracking() : query.AsNoTracking())
+                .SingleOrDefaultAsync(student => student.Id == id, cancellationToken);
+        }
+
+        public Task<bool> EmailInUseAsync(string email, int userId, CancellationToken cancellationToken) =>
+            _context.Users.AnyAsync(user => user.Id != userId && user.Email == email, cancellationToken);
+
+        public async Task SaveProfileAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (SqlServerConstraint.IsDuplicate(exception, "IX_Users_Email"))
+            {
+                throw new DuplicateResourceException("Email is already registered.");
+            }
+        }
+
+        public async Task<bool> SetAccountStatusAsync(
+            int studentId, bool isActive, int adminUserId, CancellationToken cancellationToken)
+        {
+            DateTime? deactivatedAt = isActive ? null : DateTime.UtcNow;
+            int? deactivatedBy = isActive ? null : adminUserId;
+            var affected = await _context.Users
+                .Where(user => user.IsActive != isActive &&
+                    _context.Students.Any(student => student.Id == studentId && student.UserId == user.Id))
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(user => user.IsActive, isActive)
+                    .SetProperty(user => user.DeactivatedAtUtc, deactivatedAt)
+                    .SetProperty(user => user.DeactivatedByUserId, deactivatedBy), cancellationToken);
+            return affected == 1;
+        }
+
         public async Task<Student?> UpdateStudentAsync(Student student, CancellationToken cancellationToken)
         {
-            var studentToUpdate = await _context.Students.FirstOrDefaultAsync(s => s.Id == student.Id, cancellationToken);
+            var studentToUpdate = await _context.Students
+                .Include(s => s.User)
+                .Include(s => s.Programme)
+                .FirstOrDefaultAsync(s => s.Id == student.Id, cancellationToken);
 
             if (studentToUpdate == null)
             {
@@ -68,8 +113,17 @@ namespace SchoolManagementASPBackend.Repositories.Students
 
         }
 
-        public async Task<(List<Student> Students, int TotalCount)> GetStudentsAsync(
+        public Task<(List<Student> Students, int TotalCount)> GetStudentsAsync(
+            StudentQueryParameters parameters, CancellationToken cancellationToken) =>
+            ReadStudentsAsync(parameters, applyAdminFilters: false, cancellationToken);
+
+        public Task<(List<Student> Students, int TotalCount)> GetAdminStudentsAsync(
+            StudentQueryParameters parameters, CancellationToken cancellationToken) =>
+            ReadStudentsAsync(parameters, applyAdminFilters: true, cancellationToken);
+
+        private async Task<(List<Student> Students, int TotalCount)> ReadStudentsAsync(
        StudentQueryParameters studentQueryParameters,
+       bool applyAdminFilters,
        CancellationToken cancellationToken)
         {
             IQueryable<Student> query = _context.Students
@@ -86,7 +140,20 @@ namespace SchoolManagementASPBackend.Repositories.Students
                     s.MatricNumber.Contains(searchTerm) ||
                     s.User.FirstName.Contains(searchTerm) ||
                     s.User.LastName.Contains(searchTerm) ||
+                    (s.User.FirstName + " " + s.User.LastName).Contains(searchTerm) ||
                     (s.User.Email != null && s.User.Email.Contains(searchTerm)));
+            }
+
+            if (applyAdminFilters)
+            {
+                if (studentQueryParameters.ProgrammeId is int programmeId)
+                    query = query.Where(student => student.ProgrammeId == programmeId);
+                if (studentQueryParameters.Level is int level)
+                    query = query.Where(student => student.Level == level);
+                if (studentQueryParameters.AdmissionYear is int admissionYear)
+                    query = query.Where(student => student.AdmissionYear == admissionYear);
+                if (studentQueryParameters.IsActive is bool isActive)
+                    query = query.Where(student => student.User.IsActive == isActive);
             }
 
             if (!string.IsNullOrWhiteSpace(studentQueryParameters.SortBy))

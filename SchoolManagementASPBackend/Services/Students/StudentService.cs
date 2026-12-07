@@ -80,6 +80,54 @@ namespace SchoolManagementASPBackend.Services.Students
                 : MapStudentResponse(student);
         }
 
+        public async Task<StudentResponse?> GetAdminStudentByIdAsync(int id, CancellationToken cancellationToken)
+        {
+            ValidateStudentId(id);
+            var student = await _repository.GetAdminStudentByIdAsync(id, trackChanges: false, cancellationToken);
+            return student is null ? null : MapAdminDetails(student);
+        }
+
+        public async Task<StudentResponse> UpdateProfileAsync(
+            int id, UpdateStudentProfileRequest request, CancellationToken cancellationToken)
+        {
+            ValidateStudentId(id);
+            var student = await _repository.GetAdminStudentByIdAsync(id, trackChanges: true, cancellationToken)
+                ?? throw new ResourceNotFoundException($"Student with ID {id} was not found.");
+
+            var email = request.Email.Trim();
+            if (await _repository.EmailInUseAsync(email, student.UserId, cancellationToken))
+                throw new DuplicateResourceException("Email is already registered.");
+
+            student.User.FirstName = request.FirstName.Trim();
+            student.User.LastName = request.LastName.Trim();
+            student.User.Email = email;
+            student.User.PhoneNumber = request.PhoneNumber.Trim();
+            await _repository.SaveProfileAsync(cancellationToken);
+            return MapAdminDetails(student);
+        }
+
+        public async Task<StudentResponse> SetAccountStatusAsync(
+            int id, bool isActive, int adminUserId, CancellationToken cancellationToken)
+        {
+            ValidateStudentId(id);
+            var changed = await _repository.SetAccountStatusAsync(id, isActive, adminUserId, cancellationToken);
+            var student = await _repository.GetAdminStudentByIdAsync(id, trackChanges: false, cancellationToken)
+                ?? throw new ResourceNotFoundException($"Student with ID {id} was not found.");
+
+            if (!changed)
+                throw new InvalidResourceException(isActive
+                    ? "Student account is already active."
+                    : "Student account is already inactive.");
+
+            return MapAdminDetails(student);
+        }
+
+        private static void ValidateStudentId(int id)
+        {
+            if (id <= 0)
+                throw new InvalidResourceIdException("Student ID must be greater than zero.");
+        }
+
         public async Task<StudentResponse> UpdateStudentAsync(int id, CreateStudentRequest request, CancellationToken cancellationToken)
         {
             if (id <= 0)
@@ -112,7 +160,16 @@ namespace SchoolManagementASPBackend.Services.Students
             return MapStudentResponse(updatedStudent);
         }
 
-        public async Task<StudentPaginationResponse> GetStudentsAsync(StudentQueryParameters studentQueryParameters, CancellationToken cancellationToken)
+        public Task<StudentPaginationResponse> GetStudentsAsync(
+            StudentQueryParameters parameters, CancellationToken cancellationToken) =>
+            ReadStudentsAsync(parameters, isAdmin: false, cancellationToken);
+
+        public Task<StudentPaginationResponse> GetAdminStudentsAsync(
+            StudentQueryParameters parameters, CancellationToken cancellationToken) =>
+            ReadStudentsAsync(parameters, isAdmin: true, cancellationToken);
+
+        private async Task<StudentPaginationResponse> ReadStudentsAsync(
+            StudentQueryParameters studentQueryParameters, bool isAdmin, CancellationToken cancellationToken)
         {
             if (studentQueryParameters.Page <= 0)
                 throw new ArgumentException("Page number must be greater than zero.");
@@ -133,7 +190,9 @@ namespace SchoolManagementASPBackend.Services.Students
             }
 
 
-            var (students, totalCount) = await _repository.GetStudentsAsync(studentQueryParameters, cancellationToken);
+            var (students, totalCount) = isAdmin
+                ? await _repository.GetAdminStudentsAsync(studentQueryParameters, cancellationToken)
+                : await _repository.GetStudentsAsync(studentQueryParameters, cancellationToken);
 
             var totalPages = (int)Math.Ceiling((double)totalCount / studentQueryParameters.PageSize);
 
@@ -143,11 +202,31 @@ namespace SchoolManagementASPBackend.Services.Students
                 PageSize = studentQueryParameters.PageSize,
                 TotalCount = totalCount,
                 TotalPages = totalPages,
-                Students = students.Select(MapStudentResponse).ToList()
+                Students = students.Select(student => isAdmin ? MapAdminListItem(student) : MapStudentResponse(student)).ToList()
             };
         }
 
-    
+        private StudentResponse MapAdminListItem(Student student)
+        {
+            var response = MapStudentResponse(student);
+            response.AdmissionYear = student.AdmissionYear;
+            response.IsActive = student.User.IsActive;
+            return response;
+        }
+
+        private StudentResponse MapAdminDetails(Student student)
+        {
+            var response = MapAdminListItem(student);
+            var department = student.Programme.Department;
+            response.PhoneNumber = student.User.PhoneNumber;
+            response.DepartmentId = department.Id;
+            response.DepartmentName = department.Name;
+            response.FacultyId = department.FacultyId;
+            response.FacultyName = department.Faculty.Name;
+            response.DeactivatedAtUtc = student.User.DeactivatedAtUtc;
+            return response;
+        }
+
         public StudentResponse MapStudentResponse(Student student)
         {
             // Mapping Student to Student response

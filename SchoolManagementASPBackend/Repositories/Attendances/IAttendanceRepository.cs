@@ -1,10 +1,15 @@
 ﻿using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.DTOs.Students;
 
 namespace SchoolManagementASPBackend.Repositories.Attendances
 {
     public interface IAttendanceRepository
     {
+        Task<(List<Attendance> Items, int TotalCount, StudentAttendanceCounts StatusCounts)> GetStudentAttendanceAsync(
+            int studentId, PageQuery pageQuery, int? academicSessionId, int? semesterId, int? courseId,
+            CancellationToken cancellationToken);
+
         Task<ClassSession?> GetClassSessionAsync(
             int id, CancellationToken ct);
 
@@ -57,6 +62,6 @@ namespace SchoolManagementASPBackend.Repositories.Attendances
     int courseOfferingId,
     CancellationToken ct);
 
-        Task SaveChangesAsync(CancellationToken ct);
+        Task UpdateStatusAsync(Attendance attendance, string status, CancellationToken ct);
     }
 }

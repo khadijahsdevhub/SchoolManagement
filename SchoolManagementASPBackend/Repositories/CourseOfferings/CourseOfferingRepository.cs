@@ -5,6 +5,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.Repositories.Enrollments;
 
 namespace SchoolManagementASPBackend.Repositories.CourseOfferings
 {
@@ -124,9 +125,28 @@ namespace SchoolManagementASPBackend.Repositories.CourseOfferings
             return new CourseOfferingOverviewResponse(scope, totals, breakdown);
         }
 
-        public Task<CourseOfferingResponse?> GetCourseOfferingByIdAsync(int id, CancellationToken cancellationToken) =>
-            ProjectOfferings(_context.CourseOfferings.AsNoTracking().Where(offering => offering.Id == id))
+        public async Task<CourseOfferingResponse?> GetCourseOfferingByIdAsync(
+            int id, CancellationToken cancellationToken, bool includeEnrollmentCounts = false)
+        {
+            var offerings = _context.CourseOfferings.AsNoTracking().Where(offering => offering.Id == id);
+            var headers = ProjectOfferings(offerings);
+            if (!includeEnrollmentCounts)
+                return await headers.FirstOrDefaultAsync(cancellationToken);
+
+            var detail = await (
+                from header in headers
+                join offeringCounts in offerings.SelectEnrollmentCounts() on header.Id equals offeringCounts.CourseOfferingId
+                select new { Header = header, Counts = offeringCounts })
                 .FirstOrDefaultAsync(cancellationToken);
+            if (detail is null)
+                return null;
+
+            var counts = detail.Counts;
+            detail.Header.EnrollmentCounts = new EnrollmentCounts(
+                counts.TotalCount, counts.EnrolledCount, counts.DroppedCount, counts.CompletedCount);
+            detail.Header.ActiveEnrollmentCount = counts.EnrolledCount;
+            return detail.Header;
+        }
 
         public Task<Dictionary<int, CourseOfferingResponse>> ReadSemesterOfferingsAsync(
             int semesterId, int[] courseIds, CancellationToken cancellationToken) =>
