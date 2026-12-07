@@ -2,6 +2,7 @@
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.DTOs.Students;
 
 namespace SchoolManagementASPBackend.Repositories.Attendances
 {
@@ -130,6 +131,30 @@ namespace SchoolManagementASPBackend.Repositories.Attendances
                 query, pageQuery, "classStartTime", ct, defaultDescending: true);
         }
 
+        public async Task<(List<Attendance> Items, int TotalCount, StudentAttendanceCounts StatusCounts)> GetStudentAttendanceAsync(
+            int studentId, PageQuery pageQuery, int? academicSessionId, int? semesterId, int? courseId,
+            CancellationToken cancellationToken)
+        {
+            var query = _context.Attendances.AsNoTracking().Where(a => a.StudentId == studentId);
+            if (academicSessionId.HasValue)
+                query = query.Where(a => a.ClassSession.CourseOffering.Semester.AcademicSessionId == academicSessionId.Value);
+            if (semesterId.HasValue)
+                query = query.Where(a => a.ClassSession.CourseOffering.SemesterId == semesterId.Value);
+            if (courseId.HasValue)
+                query = query.Where(a => a.ClassSession.CourseOffering.CourseId == courseId.Value);
+
+            var (items, count) = await Sorting.ReadAsync(
+                query.Include(a => a.ClassSession).ThenInclude(session => session.CourseOffering).ThenInclude(offering => offering.Course),
+                pageQuery, "classStartTime", cancellationToken, defaultDescending: true);
+            var counts = await query.GroupBy(a => a.Status)
+                .Select(group => new { Status = group.Key, Count = group.Count() })
+                .ToDictionaryAsync(group => group.Status, group => group.Count, cancellationToken);
+            return (items, count, new StudentAttendanceCounts(
+                counts.GetValueOrDefault("Present"),
+                counts.GetValueOrDefault("Absent"),
+                counts.GetValueOrDefault("Late")));
+        }
+
         public async Task<List<Attendance>> GetByStudentAndOfferingAsync(
             int studentId,
             int courseOfferingId,
@@ -154,15 +179,21 @@ namespace SchoolManagementASPBackend.Repositories.Attendances
         public async Task AddAsync(
             Attendance attendance, CancellationToken ct)
         {
+            await using var transaction = await AttendanceDatabaseLocks.BeginSessionAsync(_context, attendance.ClassSessionId, ct);
             await _context.Attendances.AddAsync(attendance, ct);
             await _context.SaveChangesAsync(ct);
+            if (transaction is not null)
+                await transaction.CommitAsync(ct);
         }
 
         public async Task AddRangeAsync(
             List<Attendance> attendances, CancellationToken ct)
         {
+            await using var transaction = await AttendanceDatabaseLocks.BeginSessionAsync(_context, attendances[0].ClassSessionId, ct);
             await _context.Attendances.AddRangeAsync(attendances, ct);
             await _context.SaveChangesAsync(ct);
+            if (transaction is not null)
+                await transaction.CommitAsync(ct);
         }
 
         public async Task<bool> IsAssignedTeacherAsync(
@@ -177,9 +208,14 @@ namespace SchoolManagementASPBackend.Repositories.Attendances
                     ct);
         }
 
-        public async Task SaveChangesAsync(CancellationToken ct)
+        public async Task UpdateStatusAsync(Attendance attendance, string status, CancellationToken ct)
         {
+            await using var transaction = await AttendanceDatabaseLocks.BeginSessionAsync(_context, attendance.ClassSessionId, ct);
+            attendance.Status = status;
+            _context.Entry(attendance).Property(row => row.Status).IsModified = true;
             await _context.SaveChangesAsync(ct);
+            if (transaction is not null)
+                await transaction.CommitAsync(ct);
         }
     }
 }

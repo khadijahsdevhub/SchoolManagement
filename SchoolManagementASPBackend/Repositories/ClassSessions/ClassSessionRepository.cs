@@ -1,7 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SchoolManagementASPBackend.DTOs.ClassSessions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.Exceptions;
+using SchoolManagementASPBackend.Repositories.Attendances;
 
 namespace SchoolManagementASPBackend.Repositories.ClassSessions
 {
@@ -41,6 +44,7 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
         public async Task<(List<ClassSession> Items, int TotalCount)> GetAllAsync(
             PageQuery pageQuery,
             int? courseOfferingId,
+            int? semesterId,
             DateTime? from,
             DateTime? to,
             bool isAdmin,
@@ -49,8 +53,7 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
             int userId,
             CancellationToken cancellationToken)
         {
-            var query = _context.ClassSessions
-                .AsNoTracking()
+            var query = ApplyScope(courseOfferingId, semesterId)
                 .Include(cs => cs.CourseOffering)
                     .ThenInclude(co => co.Course)
                 .Include(cs => cs.CourseOffering)
@@ -59,12 +62,6 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
                 .Include(cs => cs.CourseOffering)
                     .ThenInclude(co => co.Semester)
                 .AsQueryable();
-
-            if (courseOfferingId.HasValue)
-            {
-                query = query.Where(
-                    cs => cs.CourseOfferingId == courseOfferingId.Value);
-            }
 
             if (from.HasValue)
             {
@@ -84,6 +81,48 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
             }
 
             return await Sorting.ReadAsync(query, pageQuery, "startTime", cancellationToken);
+        }
+
+        public async Task<ClassSessionOverviewResponse> GetOverviewAsync(
+            ClassSessionOverviewScope scope, DateTime asOfUtc, CancellationToken cancellationToken)
+        {
+            var sessions = ApplyScope(scope.CourseOfferingId, scope.SemesterId);
+            var totals = await sessions.GroupBy(_ => 1)
+                .Select(group => new ClassSessionOverviewTotals(
+                    group.Count(session => session.StartTime > asOfUtc),
+                    group.Count(session => session.StartTime <= asOfUtc && session.EndTime > asOfUtc),
+                    group.Count(session => session.EndTime <= asOfUtc)))
+                .SingleOrDefaultAsync(cancellationToken) ?? new ClassSessionOverviewTotals(0, 0, 0);
+
+            var upcoming = await sessions.Where(session => session.StartTime > asOfUtc)
+                .OrderBy(session => session.StartTime).ThenBy(session => session.Id)
+                .Take(10)
+                .Select(session => new
+                {
+                    session.Id, session.Topic, session.CourseOfferingId,
+                    session.CourseOffering.Course.Code, session.CourseOffering.Course.Name,
+                    TeacherName = session.CourseOffering.Teacher.User.FirstName + " " + session.CourseOffering.Teacher.User.LastName,
+                    session.CourseOffering.SemesterId, SemesterName = session.CourseOffering.Semester.Name,
+                    session.StartTime, session.EndTime
+                })
+                .ToListAsync(cancellationToken);
+
+            var agenda = upcoming.Select(session => new ClassSessionAgendaItem(
+                session.Id, session.Topic, session.CourseOfferingId, session.Code, session.Name,
+                session.TeacherName, session.SemesterId, session.SemesterName,
+                DateTime.SpecifyKind(session.StartTime, DateTimeKind.Utc),
+                DateTime.SpecifyKind(session.EndTime, DateTimeKind.Utc))).ToArray();
+            return new ClassSessionOverviewResponse(scope, asOfUtc, totals, agenda);
+        }
+
+        private IQueryable<ClassSession> ApplyScope(int? courseOfferingId, int? semesterId)
+        {
+            var query = _context.ClassSessions.AsNoTracking();
+            if (courseOfferingId is int offering)
+                query = query.Where(session => session.CourseOfferingId == offering);
+            if (semesterId is int semester)
+                query = query.Where(session => session.CourseOffering.SemesterId == semester);
+            return query;
         }
 
         public async Task<ClassSession?> GetByIdAsync(
@@ -108,9 +147,31 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
             ClassSession session,
             CancellationToken cancellationToken)
         {
-            _context.ClassSessions.Update(session);
+            await using var transaction = await AttendanceDatabaseLocks.BeginSessionAsync(_context, session.Id, cancellationToken);
+            var current = await _context.ClassSessions.SingleOrDefaultAsync(row => row.Id == session.Id, cancellationToken)
+                ?? throw new ResourceNotFoundException("Class session not found.");
+            var offeringChanged = current.CourseOfferingId != session.CourseOfferingId;
+            if ((current.StartTime != session.StartTime || offeringChanged) &&
+                await _context.Set<SessionAttendanceRoster>()
+                    .AnyAsync(roster => roster.ClassSessionId == session.Id, cancellationToken))
+                throw new InvalidOperationException("The start time and offering are fixed once the attendance roster is verified.");
+            if (offeringChanged && await HasAttendancesAsync(session.Id, cancellationToken))
+                throw new ArgumentException("Cannot change the Course Offering of a session with attendance.");
+            if (current.StartTime < session.StartTime &&
+                await _context.Set<AttendanceRosterCutover>().AnyAsync(cutover =>
+                    cutover.Id == 1 && current.StartTime < cutover.EffectiveFromUtc &&
+                    session.StartTime >= cutover.EffectiveFromUtc, cancellationToken))
+                throw new InvalidOperationException("A pre-cutover session cannot be rescheduled across the attendance cutover.");
+
+            current.Topic = session.Topic;
+            current.Description = session.Description;
+            current.StartTime = session.StartTime;
+            current.EndTime = session.EndTime;
+            current.CourseOfferingId = session.CourseOfferingId;
             await _context.SaveChangesAsync(cancellationToken);
 
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
             return (await GetByIdAsync(session.Id, cancellationToken))!;
         }
 
@@ -118,8 +179,17 @@ namespace SchoolManagementASPBackend.Repositories.ClassSessions
             ClassSession session,
             CancellationToken cancellationToken)
         {
+            await using var transaction = await AttendanceDatabaseLocks.BeginSessionAsync(_context, session.Id, cancellationToken);
+            if (await _context.Set<SessionAttendanceRoster>()
+                .AnyAsync(roster => roster.ClassSessionId == session.Id, cancellationToken))
+                throw new InvalidOperationException("A session with a verified attendance roster cannot be deleted.");
+            if (await HasAttendancesAsync(session.Id, cancellationToken))
+                throw new ArgumentException("Cannot delete a session with recorded attendance.");
+
             _context.ClassSessions.Remove(session);
             await _context.SaveChangesAsync(cancellationToken);
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
         }
 
         public async Task<bool> CourseOfferingExistsAsync(

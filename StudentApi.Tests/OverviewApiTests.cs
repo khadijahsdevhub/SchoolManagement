@@ -400,7 +400,10 @@ public sealed class OverviewApiTests(CustomWebApplicationFactory factory) : ICla
         Assert.Equal(82, row.GetProperty("id").GetInt32());
 
         var detail = await client.GetFromJsonAsync<JsonElement>("/api/CourseOfferings/82");
-        Assert.True(JsonElement.DeepEquals(row, detail));
+        Assert.False(row.TryGetProperty("enrollmentCounts", out _));
+        foreach (var property in row.EnumerateObject())
+            Assert.True(JsonElement.DeepEquals(property.Value, detail.GetProperty(property.Name)));
+        AssertEnrollmentCounts(detail.GetProperty("enrollmentCounts"), 3, 1, 1, 1);
         Assert.Equal("A", detail.GetProperty("courseCode").GetString());
         Assert.Equal(12, detail.GetProperty("departmentId").GetInt32());
         Assert.Equal("General", detail.GetProperty("departmentName").GetString());
@@ -409,7 +412,7 @@ public sealed class OverviewApiTests(CustomWebApplicationFactory factory) : ICla
         var update = await client.PutAsJsonAsync("/api/CourseOfferings/82",
             new { courseId = 61, teacherId = 52, semesterId = 72 });
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
-        Assert.True(JsonElement.DeepEquals(detail, await update.Content.ReadFromJsonAsync<JsonElement>()));
+        Assert.True(JsonElement.DeepEquals(row, await update.Content.ReadFromJsonAsync<JsonElement>()));
 
         var create = await client.PostAsJsonAsync("/api/CourseOfferings",
             new { courseId = 66, teacherId = 52, semesterId = 72 });
@@ -419,6 +422,7 @@ public sealed class OverviewApiTests(CustomWebApplicationFactory factory) : ICla
         Assert.Equal(12, created.GetProperty("departmentId").GetInt32());
         Assert.Equal("General", created.GetProperty("departmentName").GetString());
         Assert.Equal(0, created.GetProperty("activeEnrollmentCount").GetInt32());
+        Assert.False(created.TryGetProperty("enrollmentCounts", out _));
     }
 
     [Theory]
@@ -557,6 +561,137 @@ public sealed class OverviewApiTests(CustomWebApplicationFactory factory) : ICla
         Assert.Equal(JsonValueKind.Object, problem.GetProperty("errors").ValueKind);
     }
 
+    [Fact]
+    public async Task EnrollmentFiltersCombineBeforePagingAndKeepLiteralSearch()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+        await SeedOfferingReadsAsync(db);
+        var studentUser = (await db.Users.FindAsync(31))!;
+        studentUser.FirstName = "Ada";
+        studentUser.LastName = "Okafor";
+        (await db.Students.FindAsync(41))!.MatricNumber = "ADA%_[001";
+        await db.SaveChangesAsync();
+
+        const string roster = "/api/Enrollments?courseOfferingId=82";
+        await AssertSchoolAdminReadAsync(client, roster);
+        var first = await client.GetFromJsonAsync<JsonElement>(roster + "&pageSize=1");
+        var second = await client.GetFromJsonAsync<JsonElement>(roster + "&pageSize=1&page=2");
+        Assert.Equal(3, first.GetProperty("totalCount").GetInt32());
+        Assert.Equal(3, second.GetProperty("totalCount").GetInt32());
+        Assert.True(first.GetProperty("enrollments")[0].GetProperty("id").GetInt32()
+            < second.GetProperty("enrollments")[0].GetProperty("id").GetInt32());
+
+        const string combined = roster + "&semesterId=72&status=%20eNrOlLeD%20";
+        foreach (var term in new[] { "  aDa   oK ", "Okaf", "AD", "%_[" })
+        {
+            var page = await client.GetFromJsonAsync<JsonElement>(combined + "&searchTerm=" + Uri.EscapeDataString(term));
+            Assert.Equal(1, page.GetProperty("totalCount").GetInt32());
+            Assert.Equal(41, page.GetProperty("enrollments")[0].GetProperty("studentId").GetInt32());
+        }
+
+        foreach (var filter in new[] { "&semesterId=71", "&searchTerm=missing", "&searchTerm=%25%25", "&courseOfferingId=84&status=Dropped" })
+        {
+            var url = filter.StartsWith("&courseOfferingId", StringComparison.Ordinal)
+                ? "/api/Enrollments?" + filter[1..]
+                : roster + filter;
+            var empty = await client.GetFromJsonAsync<JsonElement>(url);
+            Assert.Equal(0, empty.GetProperty("totalCount").GetInt32());
+            Assert.Equal(0, empty.GetProperty("totalPages").GetInt32());
+            Assert.Empty(empty.GetProperty("enrollments").EnumerateArray());
+        }
+
+        foreach (var filter in new[] { "status=", "status=%20", "status=1", "status=Pending", "semesterId=0",
+            "semesterId=x", "searchTerm=" + new string('x', 101) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(roster + "&" + filter)).StatusCode);
+    }
+
+    [Fact]
+    public async Task StudentMineKeepsItsOwnEnrollmentScopeAndResponse()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        using var scope = app.Services.CreateScope();
+        await SeedOfferingReadsAsync(scope.ServiceProvider.GetRequiredService<SchoolDbContext>());
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Student");
+        client.DefaultRequestHeaders.Add("X-Test-UserId", "31");
+
+        var mine = await client.GetFromJsonAsync<JsonElement>("/api/Enrollments/mine?status=Dropped&semesterId=999");
+        Assert.Equal(3, mine.GetProperty("totalCount").GetInt32());
+        Assert.All(mine.GetProperty("enrollments").EnumerateArray(), row =>
+        {
+            Assert.Equal(41, row.GetProperty("studentId").GetInt32());
+            Assert.False(row.TryGetProperty("studentName", out _));
+        });
+        var id = mine.GetProperty("enrollments")[0].GetProperty("id").GetInt32();
+        var detail = await client.GetFromJsonAsync<JsonElement>($"/api/Enrollments/mine/{id}");
+        Assert.Equal(41, detail.GetProperty("studentId").GetInt32());
+        Assert.False(detail.TryGetProperty("studentName", out _));
+    }
+
+    [Fact]
+    public async Task EnrollmentOverviewAndOfferingHeaderShareCountsIncludingZeroAndUnknownStatuses()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+        await SeedOfferingReadsAsync(db);
+        db.Semesters.Add(new Semester { Id = 74, Name = "Second", AcademicSessionId = 92 });
+        db.Enrollments.Add(new Enrollment { StudentId = 43, CourseOfferingId = 83, Status = "Legacy" });
+        (await db.Enrollments.SingleAsync(row => row.CourseOfferingId == 82 && row.StudentId == 41)).Status = "enrolled";
+        await db.SaveChangesAsync();
+
+        const string overview = "/api/Enrollments/overview";
+        const string header = "/api/CourseOfferings/82";
+        await AssertSchoolAdminReadAsync(client, overview + "?semesterId=72");
+        client.DefaultRequestHeaders.Remove("X-Test-Role");
+        await AssertSchoolAdminReadAsync(client, header);
+
+        var semester = await client.GetFromJsonAsync<JsonElement>(overview + "?semesterId=72");
+        Assert.Equal(72, semester.GetProperty("scope").GetProperty("semesterId").GetInt32());
+        var breakdown = semester.GetProperty("breakdown").EnumerateArray().ToArray();
+        Assert.Equal(new[] { 82, 84 }, breakdown.Select(row => row.GetProperty("courseOfferingId").GetInt32()));
+        AssertEnrollmentCounts(semester.GetProperty("totals"), 3, 1, 1, 1);
+        AssertEnrollmentCounts(breakdown[0], 3, 1, 1, 1);
+        AssertEnrollmentCounts(breakdown[1], 0, 0, 0, 0);
+
+        foreach (var query in new[] { "", "&page=2", "&status=Enrolled", "&status=Dropped", "&status=Completed" })
+        {
+            var roster = await client.GetFromJsonAsync<JsonElement>("/api/Enrollments?courseOfferingId=82&pageSize=1" + query);
+            Assert.Equal(query.Contains("status=", StringComparison.Ordinal) ? 1 : 3, roster.GetProperty("totalCount").GetInt32());
+            var offering = await client.GetFromJsonAsync<JsonElement>(header);
+            Assert.Equal(1, offering.GetProperty("activeEnrollmentCount").GetInt32());
+            AssertEnrollmentCounts(offering.GetProperty("enrollmentCounts"), 3, 1, 1, 1);
+        }
+
+        var emptyOffering = await client.GetFromJsonAsync<JsonElement>("/api/CourseOfferings/84");
+        AssertEnrollmentCounts(emptyOffering.GetProperty("enrollmentCounts"), 0, 0, 0, 0);
+        var legacy = await client.GetFromJsonAsync<JsonElement>(overview + "?semesterId=73");
+        AssertEnrollmentCounts(legacy.GetProperty("totals"), 2, 1, 0, 0);
+        var emptySemester = await client.GetFromJsonAsync<JsonElement>(overview + "?semesterId=74");
+        AssertEnrollmentCounts(emptySemester.GetProperty("totals"), 0, 0, 0, 0);
+        Assert.Empty(emptySemester.GetProperty("breakdown").EnumerateArray());
+
+        var list = await client.GetFromJsonAsync<JsonElement>("/api/CourseOfferings?semesterId=72");
+        Assert.All(list.GetProperty("courseOfferings").EnumerateArray(),
+            offering => Assert.False(offering.TryGetProperty("enrollmentCounts", out _)));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/CourseOfferings/999")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(overview + "?semesterId=999")).StatusCode);
+        foreach (var query in new[] { "", "?semesterId=0", "?semesterId=-1", "?semesterId=abc" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(overview + query)).StatusCode);
+    }
+
+    private static void AssertEnrollmentCounts(JsonElement counts, int total, int enrolled, int dropped, int completed)
+    {
+        Assert.Equal(total, counts.GetProperty("totalCount").GetInt32());
+        Assert.Equal(enrolled, counts.GetProperty("enrolledCount").GetInt32());
+        Assert.Equal(dropped, counts.GetProperty("droppedCount").GetInt32());
+        Assert.Equal(completed, counts.GetProperty("completedCount").GetInt32());
+    }
+
     private static void AssertOfferingTotals(JsonElement overview, int offerings, int courses, int teachers, int enrollments)
     {
         var totals = overview.GetProperty("totals");
@@ -564,6 +699,206 @@ public sealed class OverviewApiTests(CustomWebApplicationFactory factory) : ICla
         Assert.Equal(courses, totals.GetProperty("distinctCourseCount").GetInt32());
         Assert.Equal(teachers, totals.GetProperty("distinctTeacherCount").GetInt32());
         Assert.Equal(enrollments, totals.GetProperty("activeEnrollmentCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task StudentOverviewCountsFullScopeAndValidatesTheSelectedHierarchy()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+        var (science, emptyFaculty) = await SeedAsync(db);
+        (await db.Students.FindAsync(41))!.Level = 100;
+        (await db.Students.FindAsync(42))!.Level = 200;
+        (await db.Students.FindAsync(43))!.Level = 100;
+        (await db.Programmes.FindAsync(22))!.DegreeType = "B.Sc.";
+        await db.SaveChangesAsync();
+
+        const string path = "/api/Students/overview";
+        await AssertSchoolAdminReadAsync(client, path);
+        var all = (await client.GetFromJsonAsync<StudentOverviewResponse>(path + "?pageSize=1"))!;
+        Assert.Null(all.Scope.FacultyId);
+        Assert.Equal(new StudentOverviewTotals(3, 1, 2), all.Totals);
+        Assert.Equal([new StudentOverviewLevel(100, 2), new StudentOverviewLevel(200, 1)], all.Breakdown.ByLevel);
+        Assert.Equal(2, all.Breakdown.ByProgramme.Count);
+
+        var filtered = (await client.GetFromJsonAsync<StudentOverviewResponse>(
+            path + $"?facultyId={science}&departmentId=12&programmeId=22"))!;
+        Assert.Equal(new StudentOverviewScope(science, "Science", 12, "General", 22, "Science"), filtered.Scope);
+        Assert.Equal(new StudentOverviewTotals(2, 1, 1), filtered.Totals);
+        Assert.All(filtered.Breakdown.ByLevel, row => Assert.Equal(1, row.StudentCount));
+        Assert.Equal(new StudentOverviewProgramme(22, "Science", "B.Sc.", 2), Assert.Single(filtered.Breakdown.ByProgramme));
+
+        foreach (var query in new[] { $"?facultyId={emptyFaculty}", "?programmeId=23" })
+        {
+            var empty = (await client.GetFromJsonAsync<StudentOverviewResponse>(path + query))!;
+            Assert.Equal(new StudentOverviewTotals(0, 0, 0), empty.Totals);
+            Assert.Empty(empty.Breakdown.ByLevel);
+            Assert.Empty(empty.Breakdown.ByProgramme);
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + $"?facultyId={science}&departmentId=11")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + "?departmentId=12&programmeId=21")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + $"?facultyId={science}&programmeId=21")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path + "?programmeId=999")).StatusCode);
+    }
+
+    [Fact]
+    public async Task TeacherOverviewCountsAllPeriodsByTeacherDepartment()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+        var (science, emptyFaculty) = await SeedAsync(db);
+        await SeedCourseScheduleAsync(db);
+        (await db.CourseOfferings.FindAsync(84))!.TeacherId = 52;
+        (await db.Users.FindAsync(34))!.IsActive = false;
+        await db.SaveChangesAsync();
+
+        const string path = "/api/Teachers/overview";
+        await AssertSchoolAdminReadAsync(client, path);
+        var all = (await client.GetFromJsonAsync<TeacherOverviewResponse>(path + "?pageSize=1"))!;
+        Assert.Null(all.Scope.FacultyId);
+        Assert.Equal(new TeacherOverviewTotals(3, 1, 1), all.Totals);
+        Assert.Equal("allAcademicPeriods", all.OfferingPeriod);
+        Assert.Equal(2, all.Breakdown.Count);
+        Assert.Equal(new TeacherOverviewDepartment(11, "General", 1, 0), all.Breakdown[0]);
+        Assert.Equal(new TeacherOverviewDepartment(12, "General", 2, 6), all.Breakdown[1]);
+
+        var filtered = (await client.GetFromJsonAsync<TeacherOverviewResponse>(
+            path + $"?facultyId={science}&departmentId=12"))!;
+        Assert.Equal(new TeacherOverviewScope(science, "Science", 12, "General"), filtered.Scope);
+        Assert.Equal(new TeacherOverviewTotals(2, 0, 1), filtered.Totals);
+        Assert.Equal(all.Breakdown[1], Assert.Single(filtered.Breakdown));
+
+        foreach (var query in new[] { $"?facultyId={emptyFaculty}", "?departmentId=13" })
+        {
+            var empty = (await client.GetFromJsonAsync<TeacherOverviewResponse>(path + query))!;
+            Assert.Equal(new TeacherOverviewTotals(0, 0, 0), empty.Totals);
+            Assert.Empty(empty.Breakdown);
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + $"?facultyId={science}&departmentId=11")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + "?departmentId=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path + "?departmentId=999")).StatusCode);
+    }
+
+    [Fact]
+    public async Task StudentEnrollmentHistoryFiltersBeforePagingAndRetainsEveryStatus()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+        await SeedOfferingReadsAsync(db);
+        db.Enrollments.Add(new Enrollment
+        {
+            StudentId = 41, CourseOfferingId = 84, Status = EnrollmentStatuses.Completed,
+            EnrollmentDate = new DateTime(2026, 2, 2)
+        });
+        var earlier = await db.Enrollments.SingleAsync(item => item.StudentId == 41 && item.CourseOfferingId == 82);
+        earlier.Status = EnrollmentStatuses.Dropped;
+        earlier.EnrollmentDate = new DateTime(2026, 2, 1);
+        await db.SaveChangesAsync();
+
+        const string path = "/api/Students/41/enrollments";
+        await AssertSchoolAdminReadAsync(client, path);
+        var filtered = path + "?academicSessionId=91&semesterId=72&pageSize=1";
+        var first = await client.GetFromJsonAsync<JsonElement>(filtered);
+        Assert.Equal(2, first.GetProperty("totalCount").GetInt32());
+        Assert.Equal(2, first.GetProperty("totalPages").GetInt32());
+        var row = Assert.Single(first.GetProperty("enrollments").EnumerateArray());
+        Assert.Equal(41, row.GetProperty("studentId").GetInt32());
+        Assert.Equal(64, row.GetProperty("courseId").GetInt32());
+        Assert.Equal("LAB4", row.GetProperty("courseCode").GetString());
+        Assert.Equal("Arts Lab", row.GetProperty("courseName").GetString());
+        Assert.Equal(84, row.GetProperty("courseOfferingId").GetInt32());
+        Assert.Equal(91, row.GetProperty("academicSessionId").GetInt32());
+        Assert.Equal("2025/2026", row.GetProperty("academicSessionName").GetString());
+        Assert.Equal(72, row.GetProperty("semesterId").GetInt32());
+        Assert.Equal("Second", row.GetProperty("semesterName").GetString());
+        Assert.Equal(EnrollmentStatuses.Completed, row.GetProperty("status").GetString());
+        var second = await client.GetFromJsonAsync<JsonElement>(filtered + "&page=2");
+        Assert.Equal(EnrollmentStatuses.Dropped, Assert.Single(second.GetProperty("enrollments").EnumerateArray())
+            .GetProperty("status").GetString());
+        var unfiltered = await client.GetFromJsonAsync<JsonElement>(path);
+        Assert.Contains(unfiltered.GetProperty("enrollments").EnumerateArray(),
+            item => item.GetProperty("status").GetString() == EnrollmentStatuses.Enrolled);
+        var empty = await client.GetFromJsonAsync<JsonElement>(path + "?academicSessionId=92&semesterId=72");
+        Assert.Equal(0, empty.GetProperty("totalCount").GetInt32());
+        Assert.Empty(empty.GetProperty("enrollments").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/Students/999/enrollments")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + "?semesterId=0")).StatusCode);
+    }
+
+    [Fact]
+    public async Task StudentAttendanceHistoryReturnsFilteredStatusCountsAcrossPages()
+    {
+        using var app = CreateApp();
+        using var client = app.CreateClient();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchoolDbContext>();
+        await SeedOfferingReadsAsync(db);
+        var start = new DateTime(2026, 2, 1, 9, 0, 0, DateTimeKind.Utc);
+        void AddMark(int id, int offeringId, int studentId, string status)
+        {
+            db.Attendances.Add(new Attendance
+            {
+                StudentId = studentId, Status = status,
+                ClassSession = new ClassSession
+                {
+                    Id = id, CourseOfferingId = offeringId, Topic = $"Topic {id}",
+                    StartTime = start.AddDays(id), EndTime = start.AddDays(id).AddHours(1)
+                }
+            });
+        }
+        AddMark(1, 82, 41, "Present");
+        AddMark(2, 82, 41, "Absent");
+        AddMark(3, 82, 41, "Late");
+        AddMark(4, 81, 41, "Absent");
+        AddMark(5, 84, 41, "Absent");
+        AddMark(6, 82, 42, "Absent");
+        AddMark(7, 83, 41, "Absent");
+        await db.SaveChangesAsync();
+
+        const string path = "/api/Students/41/attendance";
+        await AssertSchoolAdminReadAsync(client, path);
+        var filtered = path + "?academicSessionId=91&semesterId=72&courseId=61&pageSize=1";
+        var first = await client.GetFromJsonAsync<JsonElement>(filtered);
+        Assert.Equal(3, first.GetProperty("totalCount").GetInt32());
+        Assert.Equal(3, first.GetProperty("totalPages").GetInt32());
+        var row = Assert.Single(first.GetProperty("attendances").EnumerateArray());
+        Assert.Equal(41, row.GetProperty("studentId").GetInt32());
+        Assert.Equal(3, row.GetProperty("classSessionId").GetInt32());
+        Assert.Equal("Topic 3", row.GetProperty("classTopic").GetString());
+        Assert.Equal(start.AddDays(3), row.GetProperty("classStartTime").GetDateTime());
+        Assert.Equal(61, row.GetProperty("courseId").GetInt32());
+        Assert.Equal("A", row.GetProperty("courseCode").GetString());
+        Assert.Equal("Science Lab", row.GetProperty("courseName").GetString());
+        Assert.Equal("Late", row.GetProperty("status").GetString());
+        var counts = first.GetProperty("statusCounts");
+        Assert.All(new[] { "present", "absent", "late" }, status => Assert.Equal(1, counts.GetProperty(status).GetInt32()));
+        var second = await client.GetFromJsonAsync<JsonElement>(filtered + "&page=2");
+        Assert.Equal("Absent", Assert.Single(second.GetProperty("attendances").EnumerateArray()).GetProperty("status").GetString());
+        Assert.Equal(counts.GetRawText(), second.GetProperty("statusCounts").GetRawText());
+        var empty = await client.GetFromJsonAsync<JsonElement>("/api/Students/43/attendance");
+        Assert.Equal(0, empty.GetProperty("totalCount").GetInt32());
+        Assert.Empty(empty.GetProperty("attendances").EnumerateArray());
+        Assert.All(empty.GetProperty("statusCounts").EnumerateObject(), status => Assert.Equal(0, status.Value.GetInt32()));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/Students/999/attendance")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + "?courseId=0")).StatusCode);
+    }
+
+    private static async Task AssertSchoolAdminReadAsync(HttpClient client, string path)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
+        foreach (var role in new[] { "Student", "Teacher" })
+        {
+            client.DefaultRequestHeaders.Add("X-Test-Role", role);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode);
+            client.DefaultRequestHeaders.Remove("X-Test-Role");
+        }
+        client.DefaultRequestHeaders.Add("X-Test-Role", "SchoolAdmin");
     }
 
     private static async Task SeedOfferingReadsAsync(SchoolDbContext db)

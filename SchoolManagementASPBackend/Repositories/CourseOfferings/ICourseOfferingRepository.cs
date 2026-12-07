@@ -10,7 +10,7 @@ namespace SchoolManagementASPBackend.Repositories.CourseOfferings
             int? courseId = null, int? academicSessionId = null, int? semesterId = null,
             int? departmentId = null, int? teacherId = null, string? searchTerm = null, int? programmeId = null);
 
-        Task<CourseOfferingResponse?> GetCourseOfferingByIdAsync(int id, CancellationToken cancellationToken);
+        Task<CourseOfferingResponse?> GetCourseOfferingByIdAsync(int id, CancellationToken cancellationToken, bool includeEnrollmentCounts = false);
         Task<CourseOfferingResponse> CreateCourseOfferingAsync(CourseOffering courseOffering, CancellationToken cancellationToken);
 
         Task UpdateCourseOfferingAsync(int id, CourseOffering courseOffering, CancellationToken cancellationToken);

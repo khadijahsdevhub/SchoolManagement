@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.Attendances;
 using SchoolManagementASPBackend.Services.Attendances;
@@ -14,9 +15,16 @@ namespace SchoolManagementASPBackend.Controllers.Attendances
     {
         private readonly IAttendanceService _service;
 
-        public AttendancesController(IAttendanceService service)
+        private readonly AttendanceRegisterService _registerService;
+
+        private readonly AttendanceSessionSummaryService _summaryService;
+
+        public AttendancesController(IAttendanceService service, AttendanceRegisterService registerService,
+            AttendanceSessionSummaryService summaryService)
         {
             _service = service;
+            _registerService = registerService;
+            _summaryService = summaryService;
         }
 
         private int CurrentUserId =>
@@ -78,6 +86,55 @@ namespace SchoolManagementASPBackend.Controllers.Attendances
                     pageQuery, classSessionId, CurrentUserId, IsAdmin, ct);
 
             return Ok(response);
+        }
+
+        [Authorize(Roles = "Teacher,SchoolAdmin")]
+        [HttpGet("class-session/{classSessionId}/register")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<ActionResult<AttendanceRegisterResponse>> GetRegister(
+            int classSessionId, [FromQuery] PageQuery pageQuery, [FromQuery] string? searchTerm,
+            [FromQuery] string? markStatus, CancellationToken ct)
+        {
+            if (markStatus is null && Request.Query.ContainsKey(nameof(markStatus)))
+                markStatus = string.Empty;
+
+            return Ok(await _registerService.GetRegisterAsync(
+                classSessionId, CurrentUserId, IsAdmin, pageQuery, searchTerm, markStatus, ct));
+        }
+
+        [Authorize(Roles = "Teacher,SchoolAdmin")]
+        [HttpPut("class-session/{classSessionId}/marks")]
+        public async Task<ActionResult<SaveAttendanceMarksResponse>> SaveMarks(
+            int classSessionId, [FromBody] SaveAttendanceMarksRequest request,
+            [FromHeader(Name = "Idempotency-Key")] string? key, CancellationToken ct)
+        {
+            return Ok(await _registerService.SaveAsync(classSessionId, CurrentUserId, IsAdmin, key, request, ct));
+        }
+
+        [Authorize(Roles = "SchoolAdmin")]
+        [HttpGet("sessions")]
+        public async Task<ActionResult<AttendanceSessionPage>> GetSessions(
+            [FromQuery, Range(1, int.MaxValue)] int? semesterId,
+            [FromQuery, Range(1, int.MaxValue)] int? courseOfferingId,
+            [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? coverage,
+            [FromQuery] PageQuery pageQuery, CancellationToken ct)
+        {
+            if (coverage is null && Request.Query.ContainsKey(nameof(coverage)))
+                coverage = string.Empty;
+
+            var scope = new AttendanceSessionScope(semesterId, courseOfferingId, from, to);
+            return Ok(await _summaryService.GetDirectoryAsync(scope, coverage, pageQuery, ct));
+        }
+
+        [Authorize(Roles = "SchoolAdmin")]
+        [HttpGet("overview")]
+        public async Task<ActionResult<AttendanceOverviewResponse>> GetOverview(
+            [FromQuery, Range(1, int.MaxValue)] int? semesterId,
+            [FromQuery, Range(1, int.MaxValue)] int? courseOfferingId,
+            [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
+        {
+            var scope = new AttendanceSessionScope(semesterId, courseOfferingId, from, to);
+            return Ok(await _summaryService.GetOverviewAsync(scope, ct));
         }
 
         [Authorize(Roles = "Student")]

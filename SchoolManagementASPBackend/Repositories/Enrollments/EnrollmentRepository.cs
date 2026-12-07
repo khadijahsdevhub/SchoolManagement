@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using SchoolManagementASPBackend.DTOs.Enrollments;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.StudentApi.Data;
 using SchoolManagementASPBackend.Paging;
@@ -45,12 +47,25 @@ namespace SchoolManagementASPBackend.Repositories.Enrollments
                 .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
         }
 
-        public async Task<(List<Enrollment> Items, int TotalCount)> GetByStudentIdAsync(PageQuery pageQuery, int studentId, CancellationToken cancellationToken)
+        public Task<bool> StudentExistsAsync(int studentId, CancellationToken cancellationToken) =>
+            _context.Students.AnyAsync(student => student.Id == studentId, cancellationToken);
+
+        public Task<(List<Enrollment> Items, int TotalCount)> GetByStudentIdAsync(
+            PageQuery pageQuery, int studentId, CancellationToken cancellationToken) =>
+            GetStudentEnrollmentsAsync(studentId, pageQuery, null, null, cancellationToken);
+
+        public Task<(List<Enrollment> Items, int TotalCount)> GetStudentEnrollmentsAsync(
+            int studentId, PageQuery pageQuery, int? academicSessionId, int? semesterId,
+            CancellationToken cancellationToken)
         {
             var query = WithDetails()
                 .AsNoTracking()
                 .Where(e => e.StudentId == studentId);
-            return await Sorting.ReadAsync(
+            if (academicSessionId.HasValue)
+                query = query.Where(e => e.CourseOffering.Semester.AcademicSessionId == academicSessionId.Value);
+            if (semesterId.HasValue)
+                query = query.Where(e => e.CourseOffering.SemesterId == semesterId.Value);
+            return Sorting.ReadAsync(
                 query, pageQuery, "enrollmentDate", cancellationToken, defaultDescending: true);
         }
 
@@ -72,13 +87,46 @@ namespace SchoolManagementASPBackend.Repositories.Enrollments
             x => x.Id);
 
         public async Task<(List<Enrollment> Items, int TotalCount)> GetAllAsync(
-            PageQuery pageQuery, CancellationToken cancellationToken, int? courseOfferingId = null)
+            PageQuery pageQuery, CancellationToken cancellationToken, int? courseOfferingId = null, int? semesterId = null,
+            string? status = null, string? searchTerm = null)
         {
             var query = WithDetails().AsNoTracking();
             if (courseOfferingId.HasValue)
                 query = query.Where(enrollment => enrollment.CourseOfferingId == courseOfferingId.Value);
+            if (semesterId.HasValue)
+                query = query.Where(enrollment => enrollment.CourseOffering.SemesterId == semesterId.Value);
+            if (status is not null)
+            {
+                var statusKey = status.ToUpperInvariant();
+                query = query.Where(enrollment => enrollment.Status.ToUpper() == statusKey);
+            }
+            if (!string.IsNullOrEmpty(searchTerm))
+            {
+                var term = searchTerm.ToUpperInvariant();
+                var fullNameTerm = Regex.Replace(term, @"\s+", " ");
+                query = query.Where(enrollment =>
+                    enrollment.Student.User.FirstName.ToUpper().Contains(term) ||
+                    enrollment.Student.User.LastName.ToUpper().Contains(term) ||
+                    (enrollment.Student.User.FirstName + " " + enrollment.Student.User.LastName)
+                        .ToUpper().Contains(fullNameTerm) ||
+                    enrollment.Student.MatricNumber.ToUpper().Contains(term));
+            }
             return await Sorting.ReadAsync(
                 query, pageQuery, "enrollmentDate", cancellationToken, defaultDescending: true);
+        }
+
+        public async Task<IReadOnlyList<EnrollmentOfferingBreakdown>?> GetSemesterBreakdownAsync(
+            int semesterId, CancellationToken cancellationToken)
+        {
+            if (!await _context.Semesters.AnyAsync(semester => semester.Id == semesterId, cancellationToken))
+                return null;
+
+            return await _context.CourseOfferings.AsNoTracking()
+                .Where(offering => offering.SemesterId == semesterId)
+                .OrderBy(offering => offering.Course.Code)
+                .ThenBy(offering => offering.Id)
+                .SelectEnrollmentCounts()
+                .ToListAsync(cancellationToken);
         }
 
         public async Task<Enrollment> CreateAsync(Enrollment enrollment, CancellationToken cancellationToken)

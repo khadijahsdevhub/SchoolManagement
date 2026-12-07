@@ -60,6 +60,12 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Property<int>("ClassSessionId")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -76,6 +82,49 @@ namespace SchoolManagementASPBackend.Migrations
                         .IsUnique();
 
                     b.ToTable("Attendances");
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.AttendanceRosterCutover", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CaptureFloorUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EffectiveFromUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AttendanceRosterCutovers", (string)null);
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.AttendanceSaveReceipt", b =>
+                {
+                    b.Property<int>("ClassSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ResponseJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ClassSessionId", "UserId", "Key");
+
+                    b.ToTable("AttendanceSaveReceipts", (string)null);
                 });
 
             modelBuilder.Entity("SchoolManagementASPBackend.Models.ClassSession", b =>
@@ -320,7 +369,43 @@ namespace SchoolManagementASPBackend.Migrations
                     b.HasIndex("StudentId", "CourseOfferingId")
                         .IsUnique();
 
-                    b.ToTable("Enrollments");
+                    b.ToTable("Enrollments", t =>
+                        {
+                            t.HasTrigger("TR_Enrollments_AttendanceEligibility");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.EnrollmentEligibilityPeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CourseOfferingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EffectiveFromUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EffectiveToUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseOfferingId", "StudentId")
+                        .IsUnique()
+                        .HasFilter("[EffectiveToUtc] IS NULL");
+
+                    b.HasIndex("CourseOfferingId", "EffectiveFromUtc", "EffectiveToUtc");
+
+                    b.ToTable("EnrollmentEligibilityPeriods", (string)null);
                 });
 
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Faculty", b =>
@@ -577,6 +662,34 @@ namespace SchoolManagementASPBackend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.SessionAttendanceMember", b =>
+                {
+                    b.Property<int>("ClassSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ClassSessionId", "StudentId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("SessionAttendanceMembers", (string)null);
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.SessionAttendanceRoster", b =>
+                {
+                    b.Property<int>("ClassSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EligibilityInstantUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ClassSessionId");
+
+                    b.ToTable("SessionAttendanceRosters", (string)null);
+                });
+
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Student", b =>
                 {
                     b.Property<int>("Id")
@@ -804,6 +917,15 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.AttendanceSaveReceipt", b =>
+                {
+                    b.HasOne("SchoolManagementASPBackend.Models.ClassSession", null)
+                        .WithMany()
+                        .HasForeignKey("ClassSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SchoolManagementASPBackend.Models.ClassSession", b =>
                 {
                     b.HasOne("SchoolManagementASPBackend.Models.CourseOffering", "CourseOffering")
@@ -981,6 +1103,30 @@ namespace SchoolManagementASPBackend.Migrations
                     b.Navigation("AcademicSession");
                 });
 
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.SessionAttendanceMember", b =>
+                {
+                    b.HasOne("SchoolManagementASPBackend.Models.SessionAttendanceRoster", null)
+                        .WithMany("Members")
+                        .HasForeignKey("ClassSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SchoolManagementASPBackend.Models.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.SessionAttendanceRoster", b =>
+                {
+                    b.HasOne("SchoolManagementASPBackend.Models.ClassSession", null)
+                        .WithOne()
+                        .HasForeignKey("SchoolManagementASPBackend.Models.SessionAttendanceRoster", "ClassSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Student", b =>
                 {
                     b.HasOne("SchoolManagementASPBackend.Models.Programme", "Programme")
@@ -1129,6 +1275,11 @@ namespace SchoolManagementASPBackend.Migrations
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Semester", b =>
                 {
                     b.Navigation("CourseOfferings");
+                });
+
+            modelBuilder.Entity("SchoolManagementASPBackend.Models.SessionAttendanceRoster", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("SchoolManagementASPBackend.Models.Student", b =>

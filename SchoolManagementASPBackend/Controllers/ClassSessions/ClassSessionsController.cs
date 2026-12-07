@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolManagementASPBackend.DTOs.ClassSessions;
 using SchoolManagementASPBackend.Services.ClassSessions;
@@ -36,17 +37,29 @@ namespace SchoolManagementASPBackend.Controllers.ClassSessions
         public async Task<ActionResult<ClassSessionPaginationResponse>> GetAll(
                 [FromQuery] PageQuery pageQuery,
                 [FromQuery] int? courseOfferingId,
+                [FromQuery, Range(1, int.MaxValue)] int? semesterId,
                 [FromQuery] DateTime? from,
                 [FromQuery] DateTime? to)
         {
             var response = await _service.GetAllAsync(
-                pageQuery, courseOfferingId,
+                pageQuery, courseOfferingId, semesterId,
                 from,
                 to,
                 User,
                 HttpContext.RequestAborted);
 
             return Ok(response);
+        }
+
+        [Authorize(Roles = "SchoolAdmin")]
+        [HttpGet("overview")]
+        public async Task<ActionResult<ClassSessionOverviewResponse>> GetOverview(
+            [FromQuery, Range(1, int.MaxValue)] int? semesterId,
+            [FromQuery, Range(1, int.MaxValue)] int? courseOfferingId,
+            CancellationToken cancellationToken)
+        {
+            return Ok(await _service.GetOverviewAsync(
+                new ClassSessionOverviewScope(semesterId, courseOfferingId), cancellationToken));
         }
 
         [HttpGet("{id:int}")]

@@ -42,7 +42,8 @@ namespace SchoolManagementASPBackend.Services.CourseOfferings
         {
             ValidateId(id);
 
-            var courseOffering = await _courseOfferingRepository.GetCourseOfferingByIdAsync(id, cancellationToken);
+            var courseOffering = await _courseOfferingRepository.GetCourseOfferingByIdAsync(
+                id, cancellationToken, includeEnrollmentCounts: true);
 
             if (courseOffering == null) 
             {

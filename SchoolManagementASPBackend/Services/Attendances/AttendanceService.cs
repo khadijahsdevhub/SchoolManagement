@@ -3,6 +3,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Attendances;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.DTOs.Students;
 
 namespace SchoolManagementASPBackend.Services.Attendances
 {
@@ -15,7 +16,7 @@ namespace SchoolManagementASPBackend.Services.Attendances
             _repository = repository;
         }
 
-        private static string ValidateStatus(string? status)
+        internal static string ValidateStatus(string? status)
         {
             var normalized = status?.Trim();
 
@@ -251,9 +252,7 @@ namespace SchoolManagementASPBackend.Services.Attendances
             await AuthorizeTeacherAsync(
                 session, userId, isAdmin, ct);
 
-            attendance.Status = normalizedStatus;
-
-            await _repository.SaveChangesAsync(ct);
+            await _repository.UpdateStatusAsync(attendance, normalizedStatus, ct);
 
             return MapToResponse(attendance);
         }
@@ -298,6 +297,34 @@ namespace SchoolManagementASPBackend.Services.Attendances
             var response = new AttendancePaginationResponse
             {
                 Attendances = items.Select(MapToResponse).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
+        }
+
+        public async Task<StudentAttendancePage> GetStudentAttendanceAsync(
+            int studentId, PageQuery pageQuery, int? academicSessionId, int? semesterId, int? courseId,
+            CancellationToken cancellationToken)
+        {
+            if (studentId <= 0)
+                throw new InvalidResourceIdException("Student ID must be greater than zero.");
+            if (await _repository.GetStudentAsync(studentId, cancellationToken) is null)
+                throw new ResourceNotFoundException("Student not found.");
+
+            var (items, count, statusCounts) = await _repository.GetStudentAttendanceAsync(
+                studentId, pageQuery, academicSessionId, semesterId, courseId, cancellationToken);
+            var response = new StudentAttendancePage
+            {
+                Attendances = items.Select(attendance =>
+                {
+                    var session = attendance.ClassSession;
+                    var course = session.CourseOffering.Course;
+                    return new StudentAttendanceItem(
+                        attendance.Id, attendance.StudentId, session.Id, session.Topic,
+                        DateTime.SpecifyKind(session.StartTime, DateTimeKind.Utc),
+                        course.Id, course.Code, course.Name, attendance.Status);
+                }).ToList(),
+                StatusCounts = statusCounts
             };
             response.SetPage(pageQuery, count);
             return response;

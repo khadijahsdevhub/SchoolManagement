@@ -25,6 +25,9 @@ namespace SchoolManagementASPBackend.Exceptions
 
             var (statusCode, title, detail) = exception switch
             {
+                AttendanceBatchException attendance =>
+                    (attendance.StatusCode, Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(attendance.StatusCode), attendance.Message),
+
                 BulkCourseOfferingException bulk =>
                     (bulk.StatusCode, Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(bulk.StatusCode), bulk.Message),
                
@@ -105,6 +108,8 @@ namespace SchoolManagementASPBackend.Exceptions
 
             if (exception is DuplicateCurriculumPlacementException placementConflict)
                 problemDetails.Extensions["courseIds"] = placementConflict.CourseIds;
+            if (exception is AttendanceBatchException attendanceError)
+                problemDetails.Extensions["rowErrors"] = attendanceError.Errors;
             if (exception is BulkCourseOfferingException bulkError)
                 problemDetails.Extensions["courseIds"] = bulkError.CourseIds;
 

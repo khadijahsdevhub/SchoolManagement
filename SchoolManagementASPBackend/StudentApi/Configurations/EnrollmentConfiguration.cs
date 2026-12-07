@@ -11,6 +11,7 @@ namespace SchoolManagementASPBackend.StudentApi.Configurations
         public void Configure(EntityTypeBuilder<Enrollment> builder)
         {
             builder.HasKey(e => e.Id);
+            builder.ToTable(table => table.HasTrigger("TR_Enrollments_AttendanceEligibility"));
 
             builder.Property(e => e.StudentId)
                 .IsRequired();

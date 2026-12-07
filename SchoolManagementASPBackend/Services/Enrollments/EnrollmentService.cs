@@ -6,6 +6,7 @@ using SchoolManagementASPBackend.Exceptions;
 using SchoolManagementASPBackend.Models;
 using SchoolManagementASPBackend.Repositories.Enrollments;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.DTOs.Students;
 
 namespace SchoolManagementASPBackend.Services.Enrollments
 {
@@ -16,6 +17,33 @@ namespace SchoolManagementASPBackend.Services.Enrollments
         public EnrollmentService(IEnrollmentRepository repository)
         {
             _repository = repository;
+        }
+
+        public async Task<StudentEnrollmentsPage> GetStudentEnrollmentsAsync(
+            int studentId, PageQuery pageQuery, int? academicSessionId, int? semesterId,
+            CancellationToken cancellationToken)
+        {
+            ValidateId(studentId);
+            if (!await _repository.StudentExistsAsync(studentId, cancellationToken))
+                throw new ResourceNotFoundException("Student not found.");
+
+            var (items, count) = await _repository.GetStudentEnrollmentsAsync(
+                studentId, pageQuery, academicSessionId, semesterId, cancellationToken);
+            var response = new StudentEnrollmentsPage
+            {
+                Enrollments = items.Select(enrollment =>
+                {
+                    var offering = enrollment.CourseOffering;
+                    var semester = offering.Semester;
+                    return new StudentEnrollmentItem(
+                        enrollment.Id, enrollment.StudentId, offering.CourseId,
+                        offering.Course.Code, offering.Course.Name, offering.Id,
+                        semester.AcademicSessionId, semester.AcademicSession.Name,
+                        semester.Id, semester.Name, enrollment.EnrollmentDate, enrollment.Status);
+                }).ToList()
+            };
+            response.SetPage(pageQuery, count);
+            return response;
         }
 
         public async Task<EnrollmentResponse> EnrollAsync(
@@ -215,9 +243,23 @@ namespace SchoolManagementASPBackend.Services.Enrollments
 
         public async Task<EnrollmentPaginationResponse> GetAllAsync(
             PageQuery pageQuery,
-            CancellationToken cancellationToken, int? courseOfferingId = null)
+            CancellationToken cancellationToken, int? courseOfferingId = null, int? semesterId = null,
+            string? status = null, string? searchTerm = null)
         {
-            var (items, count) = await _repository.GetAllAsync(pageQuery, cancellationToken, courseOfferingId);
+            if (status is not null)
+            {
+                var value = status.Trim();
+                string[] allowedStatuses = [EnrollmentStatuses.Enrolled, EnrollmentStatuses.Dropped, EnrollmentStatuses.Completed];
+                status = allowedStatuses.FirstOrDefault(allowed => allowed.Equals(value, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new ArgumentException("Status must be Enrolled, Dropped, or Completed.");
+            }
+
+            searchTerm = searchTerm?.Trim();
+            if (searchTerm?.Length > 100)
+                throw new ArgumentException("SearchTerm must be at most 100 characters.");
+
+            var (items, count) = await _repository.GetAllAsync(
+                pageQuery, cancellationToken, courseOfferingId, semesterId, status, searchTerm);
 
             var response = new EnrollmentPaginationResponse
             {
@@ -225,6 +267,20 @@ namespace SchoolManagementASPBackend.Services.Enrollments
             };
             response.SetPage(pageQuery, count);
             return response;
+        }
+
+        public async Task<EnrollmentOverviewResponse> GetOverviewAsync(int semesterId, CancellationToken cancellationToken)
+        {
+            ValidateId(semesterId);
+            var breakdown = await _repository.GetSemesterBreakdownAsync(semesterId, cancellationToken)
+                ?? throw new ResourceNotFoundException($"Semester with ID {semesterId} was not found.");
+
+            var totals = new EnrollmentCounts(
+                breakdown.Sum(row => row.TotalCount),
+                breakdown.Sum(row => row.EnrolledCount),
+                breakdown.Sum(row => row.DroppedCount),
+                breakdown.Sum(row => row.CompletedCount));
+            return new EnrollmentOverviewResponse(new EnrollmentOverviewScope(semesterId), totals, breakdown);
         }
 
         private async Task<Student> GetStudentAsync(

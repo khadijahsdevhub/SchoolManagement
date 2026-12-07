@@ -1,10 +1,15 @@
 ﻿using SchoolManagementASPBackend.DTOs.Enrollments;
 using SchoolManagementASPBackend.Paging;
+using SchoolManagementASPBackend.DTOs.Students;
 
 namespace SchoolManagementASPBackend.Services.Enrollments
 {
     public interface IEnrollmentService
     {
+        Task<StudentEnrollmentsPage> GetStudentEnrollmentsAsync(
+            int studentId, PageQuery pageQuery, int? academicSessionId, int? semesterId,
+            CancellationToken cancellationToken);
+
         Task<EnrollmentResponse> EnrollAsync(
            int userId,
            CreateEnrollmentRequest request,
@@ -31,6 +36,9 @@ namespace SchoolManagementASPBackend.Services.Enrollments
 
         Task<EnrollmentPaginationResponse> GetAllAsync(
             PageQuery pageQuery,
-            CancellationToken cancellationToken, int? courseOfferingId = null);
+            CancellationToken cancellationToken, int? courseOfferingId = null, int? semesterId = null,
+            string? status = null, string? searchTerm = null);
+
+        Task<EnrollmentOverviewResponse> GetOverviewAsync(int semesterId, CancellationToken cancellationToken);
     }
 }

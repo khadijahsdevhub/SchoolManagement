@@ -54,6 +54,7 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
         public async Task<ClassSessionPaginationResponse> GetAllAsync(
             PageQuery pageQuery,
             int? courseOfferingId,
+            int? semesterId,
             DateTime? from,
             DateTime? to,
             ClaimsPrincipal user,
@@ -62,6 +63,9 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
             if (courseOfferingId.HasValue && courseOfferingId.Value <= 0)
                 throw new InvalidResourceIdException(
                     "CourseOfferingId must be greater than zero.");
+
+            if (semesterId is <= 0)
+                throw new InvalidResourceIdException("SemesterId must be greater than zero.");
 
             if (from.HasValue) ValidateUtc(from.Value);
             if (to.HasValue) ValidateUtc(to.Value);
@@ -76,7 +80,7 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
             var userId = isAdmin ? 0 : GetUserId(user);
 
             var (items, count) = await _repository.GetAllAsync(
-                pageQuery, courseOfferingId, from, to, isAdmin,
+                pageQuery, courseOfferingId, semesterId, from, to, isAdmin,
                 canViewAsTeacher, canViewAsStudent, userId, cancellationToken);
 
             var response = new ClassSessionPaginationResponse
@@ -86,6 +90,10 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
             response.SetPage(pageQuery, count);
             return response;
         }
+
+        public Task<ClassSessionOverviewResponse> GetOverviewAsync(
+            ClassSessionOverviewScope scope, CancellationToken cancellationToken) =>
+            _repository.GetOverviewAsync(scope, DateTime.UtcNow, cancellationToken);
 
         public async Task<ClassSessionResponse> GetByIdAsync(
             int id,
@@ -122,13 +130,6 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
             await EnsureCanManageAsync(
                 request.CourseOfferingId, user, cancellationToken);
 
-            if (existing.CourseOfferingId != request.CourseOfferingId &&
-                await _repository.HasAttendancesAsync(id, cancellationToken))
-            {
-                throw new ArgumentException(
-                    "Cannot change the Course Offering of a session with attendance.");
-            }
-
             await ValidateScheduleAsync(
                 request.CourseOfferingId,
                 request.StartTime,
@@ -159,13 +160,6 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
 
             await EnsureCanManageAsync(
                 session.CourseOfferingId, user, cancellationToken);
-
-            if (await _repository.HasAttendancesAsync(
-                id, cancellationToken))
-            {
-                throw new ArgumentException(
-                    "Cannot delete a session with recorded attendance.");
-            }
 
             await _repository.DeleteAsync(session, cancellationToken);
         }
@@ -349,6 +343,7 @@ namespace SchoolManagementASPBackend.Services.ClassSessions
                 EndTime = DateTime.SpecifyKind(
                     session.EndTime, DateTimeKind.Utc),
                 CourseOfferingId = session.CourseOfferingId,
+                CourseCode = session.CourseOffering.Course.Code,
                 CourseName = session.CourseOffering.Course.Name,
                 TeacherName =
                     session.CourseOffering.Teacher.User.FirstName + " " +
