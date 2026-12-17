@@ -15,7 +15,7 @@ const session = {
   expectedCount: 2, markedCount: 1, recordedCount: 1, coverage: 'PartiallyMarked',
 };
 const overview = {
-  totals: { sessionsWithMarks: 1, fullyMarkedSessions: 0, recordedCount: 3, verifiedMarkedCount: 1,
+  totals: { totalSessions: 2, sessionsWithMarks: 1, fullyMarkedSessions: 0, recordedCount: 3, verifiedMarkedCount: 1,
     verifiedExpectedCount: 2, verifiedUnmarkedCount: 1, upcomingSessions: 0, unknownRosterSessions: 1 },
   markingCoverage: 0.5, presentRate: 0, recentSessions: [session],
 };
@@ -24,7 +24,8 @@ const original = { studentId: 1, studentName: 'Student One', matricNumber: 'M1',
   mark: { id: 12, status: 'Present', version: 'AQAAAAAAAAA=' } };
 const unmarked = { studentId: 2, studentName: 'Student Two', matricNumber: 'M2', eligibility: 'expected', mark: null };
 const register = { ...page, session, rosterState: 'verified',
-  totals: { expectedCount: 2, recordedCount: 1, unmarkedCount: 1, outsideRosterMarkedCount: 0 },
+  totals: { expectedCount: 2, recordedCount: 1, markedCount: 1, unmarkedCount: 1,
+    outsideRosterMarkedCount: 0, presentCount: 1, absentCount: 0, lateCount: 0 },
   students: [original] };
 const registerUrl = '/api/Attendances/class-session/7/register';
 const marksUrl = '/api/Attendances/class-session/7/marks';
@@ -62,6 +63,8 @@ describe('Admin attendance', () => {
     const root = harness.routeNativeElement!;
     expect(root.textContent).toContain('50%');
     expect(root.textContent).toContain('0%');
+    expect(root.textContent).toContain('Sessions reviewed');
+    expect(root.textContent).toContain('1 / 2');
     expect(root.querySelector('a[href^="/admin/attendance/sessions/7"]')?.textContent).toContain('Linked lists');
     await harness.navigateByUrl('/admin/attendance?semesterId=9');
     http.expectOne('/api/Attendances/overview?semesterId=9').flush({
@@ -106,7 +109,14 @@ describe('Admin attendance', () => {
     await harness.navigateByUrl(link.getAttribute('href')!);
     http.expectOne(req => req.url === registerUrl).flush(register);
     harness.detectChanges();
-    const backLink = harness.routeNativeElement!.querySelector('a[href^="/admin/attendance/directory"]')!;
+    const registerRoot = harness.routeNativeElement!;
+    expect(registerRoot.textContent).toContain('Student ID');
+    expect(registerRoot.textContent).toContain('Present: 1');
+    expect(registerRoot.textContent).toContain('Unmarked: 1');
+    const firstRow = registerRoot.querySelector('app-data-table table tbody tr');
+    expect(firstRow?.querySelectorAll('td')[0].querySelector('.record-value')?.textContent?.trim()).toBe('1');
+    expect(firstRow?.querySelectorAll('td')[1].querySelector('.record-value')?.textContent?.trim()).toBe('M1');
+    const backLink = registerRoot.querySelector('a[href^="/admin/attendance/directory"]')!;
     const backUrl = new URL(backLink.getAttribute('href')!, 'http://localhost');
     expect(backUrl.searchParams.get('coverage')).toBe('PartiallyMarked');
     expect(backUrl.searchParams.get('page')).toBe('2');
@@ -122,11 +132,13 @@ describe('Admin attendance', () => {
     expect(link.textContent).toContain('View attendance');
     await harness.navigateByUrl(link.getAttribute('href')!);
     http.expectOne(req => req.url === registerUrl).flush({ ...register, rosterState: 'unknown',
-      totals: { expectedCount: null, recordedCount: 1, unmarkedCount: null, outsideRosterMarkedCount: null } });
+      totals: { expectedCount: null, recordedCount: 1, markedCount: null, unmarkedCount: null,
+        outsideRosterMarkedCount: null, presentCount: null, absentCount: null, lateCount: null } });
     harness.detectChanges();
     const root = harness.routeNativeElement!;
     expect(root.textContent).toContain('Historical eligibility is unavailable');
-    expect(root.textContent).toContain('Unavailable');
+    expect(root.textContent).toContain('Expected: —');
+    expect(root.textContent).toContain('Present: —');
     expect(root.querySelector('a[href="/admin/class-sessions/7"]')).toBeTruthy();
     button(root, 'Record attendance').click();
     harness.detectChanges();
@@ -143,7 +155,7 @@ describe('Admin attendance', () => {
       students: [{ ...original, eligibility: 'outsideRoster' }, unmarked] });
     harness.detectChanges();
     const root = harness.routeNativeElement!;
-    expect(root.textContent).toContain('Expected students (preview)');
+    expect(root.textContent).toContain('This roster is a preview.');
     expect(root.textContent).toContain('Outside roster');
     button(root, 'Record attendance').click();
     harness.detectChanges();
@@ -161,6 +173,7 @@ describe('Admin attendance', () => {
     button(root, 'Record attendance').click();
     harness.detectChanges();
     const dialog = root.querySelector('dialog')!;
+    expect(dialog.querySelector('table tbody tr td .record-value')?.textContent?.trim()).toBe('1');
     const mark = (student: string, value: string) => {
       enter(dialog.querySelector<HTMLSelectElement>('select[aria-label="Attendance for ' + student + '"]')!, value);
       harness.detectChanges();

@@ -5,7 +5,11 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { catchError, Observable, of, startWith, switchMap, tap } from 'rxjs';
 import { Alert } from '../../../../shared/components/alert/alert';
-import { DataTable, TableCellContext, TableColumn } from '../../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  TableCellContext,
+  TableColumn,
+} from '../../../../shared/components/data-table/data-table';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { RouteTabs } from '../../../../shared/components/route-tabs/route-tabs';
@@ -14,12 +18,37 @@ import { StatCard } from '../../../../shared/components/stat-card/stat-card';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { CourseOfferingService } from '../../../admin/course-offerings/services/course-offering.service';
 import { SemesterService } from '../../../admin/semesters/services/semester.service';
-import { campusTimeOffset, campusTimeToUtc, classSessionError } from '../../../class-sessions/class-session-display';
-import { AttendanceDirectory, AttendanceOverview, AttendanceScope, AttendanceService, Coverage, coverageLabels, SessionCoverage } from '../../services/attendance.service';
+import {
+  campusTimeOffset,
+  campusTimeToUtc,
+  classSessionError,
+} from '../../../class-sessions/class-session-display';
+import {
+  AttendanceDirectory,
+  AttendanceOverview,
+  AttendanceScope,
+  AttendanceService,
+  Coverage,
+  coverageLabels,
+  SessionCoverage,
+} from '../../services/attendance.service';
 
 @Component({
   selector: 'app-attendance-sessions',
-  imports: [Alert, DataTable, DatePipe, PageHeader, Pagination, PercentPipe, ReactiveFormsModule, RouterLink, RouteTabs, SectionCard, StatCard, StatusBadge],
+  imports: [
+    Alert,
+    DataTable,
+    DatePipe,
+    PageHeader,
+    Pagination,
+    PercentPipe,
+    ReactiveFormsModule,
+    RouterLink,
+    RouteTabs,
+    SectionCard,
+    StatCard,
+    StatusBadge,
+  ],
   templateUrl: './attendance-sessions.html',
   styleUrl: './attendance-sessions.scss',
 })
@@ -47,39 +76,64 @@ export class AttendanceSessions {
   protected readonly semesters;
   protected readonly offerings;
   protected readonly result;
-  constructor(private readonly route: ActivatedRoute, private readonly router: Router,
-    attendance: AttendanceService, semesters: SemesterService, offerings: CourseOfferingService) {
+  constructor(
+    private readonly route: ActivatedRoute,
+    private readonly router: Router,
+    attendance: AttendanceService,
+    semesters: SemesterService,
+    offerings: CourseOfferingService,
+  ) {
     this.isOverview = route.snapshot.data['overview'] === true;
     this.semesters = toSignal(semesters.list().pipe(catchError(() => of(null))));
     this.offerings = toSignal(offerings.lookup().pipe(catchError(() => of(null))));
-    this.routeParams = toSignal(route.queryParamMap.pipe(
-      tap(params => this.filters.setValue(this.filterValues(params))),
-    ), { requireSync: true });
-    this.order = computed(() => ({ key: 'startTime' as const, descending: this.routeParams().get('order') !== 'asc' }));
+    this.routeParams = toSignal(
+      route.queryParamMap.pipe(tap((params) => this.filters.setValue(this.filterValues(params)))),
+      { requireSync: true },
+    );
+    this.order = computed(() => ({
+      key: 'startTime' as const,
+      descending: this.routeParams().get('order') !== 'asc',
+    }));
     this.registerParams = computed(() => {
       const params = this.routeParams();
-      return { ...Object.fromEntries(params.keys.map(key => [key, params.get(key)])),
-        source: this.isOverview ? 'overview' : 'directory' };
-    });
-    this.result = toSignal(toObservable(this.routeParams).pipe(switchMap(params => {
-      const { semesterId, courseOfferingId, from, through, coverage } = this.filterValues(params);
-      const validRange = !from || !through || from <= through;
-      const nextDay = validRange && through ? new Date(Date.parse(through) + 86400000).toISOString().slice(0, 10) : '';
-      const scope: AttendanceScope = {
-        ...(semesterId ? { semesterId } : {}),
-        ...(courseOfferingId ? { courseOfferingId } : {}),
-        ...(validRange && from ? { from: campusTimeToUtc(from + 'T00:00') } : {}),
-        ...(nextDay ? { to: campusTimeToUtc(nextDay + 'T00:00') } : {}),
+      return {
+        ...Object.fromEntries(params.keys.map((key) => [key, params.get(key)])),
+        source: this.isOverview ? 'overview' : 'directory',
       };
-      const request: Observable<AttendanceOverview | AttendanceDirectory> = this.isOverview ? attendance.overview(scope) : attendance.sessions({
-        ...scope, ...(coverage ? { coverage } : {}), page: this.positiveInt(params.get('page')) ?? 1,
-        pageSize: 10, sortBy: 'startTime', sortDescending: params.get('order') !== 'asc',
-      });
-      return request.pipe(
-        catchError(error => of(classSessionError(error, 'Could not load attendance.'))),
-        startWith(undefined),
-      );
-    })));
+    });
+    this.result = toSignal(
+      toObservable(this.routeParams).pipe(
+        switchMap((params) => {
+          const { semesterId, courseOfferingId, from, through, coverage } =
+            this.filterValues(params);
+          const validRange = !from || !through || from <= through;
+          const nextDay =
+            validRange && through
+              ? new Date(Date.parse(through) + 86400000).toISOString().slice(0, 10)
+              : '';
+          const scope: AttendanceScope = {
+            ...(semesterId ? { semesterId } : {}),
+            ...(courseOfferingId ? { courseOfferingId } : {}),
+            ...(validRange && from ? { from: campusTimeToUtc(from + 'T00:00') } : {}),
+            ...(nextDay ? { to: campusTimeToUtc(nextDay + 'T00:00') } : {}),
+          };
+          const request: Observable<AttendanceOverview | AttendanceDirectory> = this.isOverview
+            ? attendance.overview(scope)
+            : attendance.sessions({
+                ...scope,
+                ...(coverage ? { coverage } : {}),
+                page: this.positiveInt(params.get('page')) ?? 1,
+                pageSize: 10,
+                sortBy: 'startTime',
+                sortDescending: params.get('order') !== 'asc',
+              });
+          return request.pipe(
+            catchError((error) => of(classSessionError(error, 'Could not load attendance.'))),
+            startWith(undefined),
+          );
+        }),
+      ),
+    );
   }
 
   protected apply(): void {
@@ -87,9 +141,16 @@ export class AttendanceSessions {
     this.invalidRange.set(!!from && !!through && from > through);
     if (this.invalidRange()) return;
     void this.router.navigate([], {
-      relativeTo: this.route, queryParamsHandling: 'merge',
-      queryParams: { semesterId, courseOfferingId, from: from || null, through: through || null,
-        coverage: !this.isOverview && coverage ? coverage : null, page: null },
+      relativeTo: this.route,
+      queryParamsHandling: 'merge',
+      queryParams: {
+        semesterId,
+        courseOfferingId,
+        from: from || null,
+        through: through || null,
+        coverage: !this.isOverview && coverage ? coverage : null,
+        page: null,
+      },
     });
   }
 
@@ -102,7 +163,11 @@ export class AttendanceSessions {
   }
 
   private navigateListing(page: number | null, order: string | null): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParamsHandling: 'merge', queryParams: { page, order } });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParamsHandling: 'merge',
+      queryParams: { page, order },
+    });
   }
 
   private positiveInt(value: string | null): number | null {
@@ -111,7 +176,9 @@ export class AttendanceSessions {
   }
 
   private dateParam(value: string | null): string {
-    return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) ? value : '';
+    return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
+      ? value
+      : '';
   }
 
   private filterValues(params: ParamMap): ReturnType<typeof this.filters.getRawValue> {
@@ -137,9 +204,13 @@ export class AttendanceSessions {
     return data && 'sessions' in data ? data : undefined;
   }
 
-  protected columns(session: TemplateRef<TableCellContext<SessionCoverage>>, offering: TemplateRef<TableCellContext<SessionCoverage>>,
-    date: TemplateRef<TableCellContext<SessionCoverage>>, counts: TemplateRef<TableCellContext<SessionCoverage>>,
-    state: TemplateRef<TableCellContext<SessionCoverage>>): readonly TableColumn<SessionCoverage>[] {
+  protected columns(
+    session: TemplateRef<TableCellContext<SessionCoverage>>,
+    offering: TemplateRef<TableCellContext<SessionCoverage>>,
+    date: TemplateRef<TableCellContext<SessionCoverage>>,
+    counts: TemplateRef<TableCellContext<SessionCoverage>>,
+    state: TemplateRef<TableCellContext<SessionCoverage>>,
+  ): readonly TableColumn<SessionCoverage>[] {
     return [
       { key: 'topic', label: 'Session', rowHeader: true, template: session },
       { key: 'courseName', label: 'Offering', template: offering },

@@ -20,7 +20,7 @@ public sealed class AttendanceSessionPage : PageMetadata
 }
 
 public sealed record AttendanceOverviewTotals(
-    int SessionsWithMarks, int FullyMarkedSessions, int UnknownRosterSessions, int UpcomingSessions,
+    int TotalSessions, int SessionsWithMarks, int FullyMarkedSessions, int UnknownRosterSessions, int UpcomingSessions,
     long RecordedCount, long VerifiedExpectedCount, long VerifiedMarkedCount, long VerifiedUnmarkedCount);
 
 public sealed record AttendanceOverviewResponse(

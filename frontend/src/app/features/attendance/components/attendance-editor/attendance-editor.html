@@ -1,7 +1,8 @@
 @let data = register();
 @let response = result();
 @let listing = current();
-<app-form-drawer heading="Record attendance" [subtitle]="data.session.topic" [opener]="opener()"
+<app-form-drawer heading="Record attendance"
+  [subtitle]="'S' + data.session.id + ' — ' + (data.session.topic || 'Session attendance')" [opener]="opener()"
   [focusFallback]="focusFallback()" [busy]="busy()" [showFooter]="true" (dismissed)="dismiss()">
   <div class="space-y-4 p-6">
     <p class="text-body text-muted-foreground">
@@ -44,7 +45,7 @@
           </fieldset>
         }
       </ng-template>
-      <app-data-table label="Editable attendance register" [rows]="listing?.students ?? []" [columns]="columns(mark)"
+      <app-data-table label="Editable attendance register" [rows]="rows()" [columns]="columns(mark)"
         [rowKey]="rowKey" [sort]="order()" [loading]="response === undefined" [mobileCards]="true"
         (sortSelected)="sortSelected.emit($event)" emptyLabel="No students match these filters." />
       @if (listing) {

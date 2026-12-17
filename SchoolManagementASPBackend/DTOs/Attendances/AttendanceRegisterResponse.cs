@@ -7,7 +7,8 @@ public sealed record AttendanceSessionHeader(
     int SemesterId, string SemesterName, DateTime StartTime, DateTime EndTime);
 
 public sealed record AttendanceRegisterTotals(
-    int? ExpectedCount, int RecordedCount, int? MarkedCount, int? UnmarkedCount, int? OutsideRosterMarkedCount);
+    int? ExpectedCount, int RecordedCount, int? MarkedCount, int? UnmarkedCount, int? OutsideRosterMarkedCount,
+    int? PresentCount, int? AbsentCount, int? LateCount);
 
 public sealed record AttendanceRegisterMark(int Id, string Status, byte[] Version);
 
