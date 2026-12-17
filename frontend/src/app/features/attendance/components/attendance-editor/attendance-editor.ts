@@ -16,6 +16,10 @@ interface Draft extends MarkChange {
   matricNumber: string;
 }
 
+interface AttendanceEditorDisplayRow extends RegisterStudent {
+  rowNumber: number;
+}
+
 const rowMessages: Record<string, string> = {
   StaleVersion: 'The saved mark has changed.',
   MarkAlreadyExists: 'Someone already recorded a mark.',
@@ -43,7 +47,7 @@ export class AttendanceEditor {
   readonly saved = output<void>();
   readonly reloadRequested = output<void>();
   readonly pageChange = output<number>();
-  readonly sortSelected = output<keyof RegisterStudent>();
+  readonly sortSelected = output<string>();
   readonly findStudent = output<string>();
   readonly locked = output<boolean>();
   protected readonly statuses = markStatuses;
@@ -54,7 +58,16 @@ export class AttendanceEditor {
   protected readonly drafts = signal(new Map<number, Draft>());
   protected readonly issues = signal<{ id: number; message: string; conflict: boolean }[]>([]);
   protected readonly hasConflicts = computed(() => this.issues().some(issue => issue.conflict));
-  protected readonly rowKey = (row: RegisterStudent) => row.studentId;
+  protected readonly rows = computed<AttendanceEditorDisplayRow[]>(() => {
+    const current = this.current();
+    return current
+      ? current.students.map((row, index) => ({
+          ...row,
+          rowNumber: (current.page - 1) * current.pageSize + index + 1,
+        }))
+      : [];
+  });
+  protected readonly rowKey = (row: AttendanceEditorDisplayRow) => row.studentId;
   protected readonly current = computed(() => {
     const result = this.result();
     return typeof result === 'object' ? result : undefined;
@@ -70,8 +83,11 @@ export class AttendanceEditor {
 
   constructor(private readonly attendance: AttendanceService, private readonly destroyRef: DestroyRef) {}
 
-  protected columns(mark: TemplateRef<TableCellContext<RegisterStudent>>): readonly TableColumn<RegisterStudent>[] {
+  protected columns(
+    mark: TemplateRef<TableCellContext<AttendanceEditorDisplayRow>>,
+  ): readonly TableColumn<AttendanceEditorDisplayRow>[] {
     return [
+      { key: 'rowNumber', label: '#' },
       { key: 'studentName', label: 'Student', rowHeader: true, sortable: true },
       { key: 'matricNumber', label: 'Matric number', sortable: true },
       { key: 'mark', label: 'Attendance', sortable: true, template: mark },

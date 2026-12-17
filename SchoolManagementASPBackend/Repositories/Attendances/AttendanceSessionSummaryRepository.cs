@@ -68,6 +68,7 @@ public sealed class AttendanceSessionSummaryRepository(SchoolDbContext context) 
         var query = await BuildCoverageQueryAsync(scope, ct);
         var aggregate = await query.GroupBy(_ => 1).Select(group => new
         {
+            TotalSessions = group.Count(),
             SessionsWithMarks = group.Count(row => row.Counts.RecordedCount > 0),
             FullyMarked = group.Count(row => row.Coverage == AttendanceCoverage.FullyMarked),
             UnknownRoster = group.Count(row => row.Coverage == AttendanceCoverage.UnknownRoster),
@@ -79,8 +80,8 @@ public sealed class AttendanceSessionSummaryRepository(SchoolDbContext context) 
             PresentRateDenominator = group.Sum(row => (long)row.Counts.PresentRateDenominator)
         }).SingleOrDefaultAsync(ct);
         var totals = aggregate is null
-            ? new AttendanceOverviewTotals(0, 0, 0, 0, 0, 0, 0, 0)
-            : new AttendanceOverviewTotals(aggregate.SessionsWithMarks, aggregate.FullyMarked,
+            ? new AttendanceOverviewTotals(0, 0, 0, 0, 0, 0, 0, 0, 0)
+            : new AttendanceOverviewTotals(aggregate.TotalSessions, aggregate.SessionsWithMarks, aggregate.FullyMarked,
                 aggregate.UnknownRoster, aggregate.Upcoming, aggregate.Recorded, aggregate.Expected,
                 aggregate.Marked, aggregate.Expected - aggregate.Marked);
 

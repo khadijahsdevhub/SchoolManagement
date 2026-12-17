@@ -10,15 +10,18 @@ import { LoadingState } from '../../../../shared/components/loading-state/loadin
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Pagination } from '../../../../shared/components/pagination/pagination';
 import { SectionCard } from '../../../../shared/components/section-card/section-card';
-import { StatCard } from '../../../../shared/components/stat-card/stat-card';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { campusTimeOffset, classSessionError } from '../../../class-sessions/class-session-display';
 import { AttendanceEditor } from '../../components/attendance-editor/attendance-editor';
 import { AttendanceRegister, AttendanceService, markStatuses, RegisterQuery, RegisterSort, RegisterStudent } from '../../services/attendance.service';
 
+interface AttendanceRegisterDisplayRow extends RegisterStudent {
+  rowNumber: number;
+}
+
 @Component({
   selector: 'app-session-attendance',
-  imports: [Alert, AttendanceEditor, DataTable, DatePipe, LoadingState, NgTemplateOutlet, PageHeader, Pagination, ReactiveFormsModule, RouterLink, SectionCard, StatCard, StatusBadge],
+  imports: [Alert, AttendanceEditor, DataTable, DatePipe, LoadingState, NgTemplateOutlet, PageHeader, Pagination, ReactiveFormsModule, RouterLink, SectionCard, StatusBadge],
   templateUrl: './session-attendance.html',
   styleUrl: './session-attendance.scss',
 })
@@ -30,7 +33,16 @@ export class SessionAttendance {
   protected readonly editorLocked = signal(false);
   protected readonly refreshed = signal(false);
   protected readonly latest = signal<AttendanceRegister | undefined>(undefined);
-  protected readonly rowKey = (row: RegisterStudent) => row.studentId;
+  protected readonly tableRows = computed<AttendanceRegisterDisplayRow[]>(() => {
+    const data = this.latest();
+    return data
+      ? data.students.map((row, index) => ({
+          ...row,
+          rowNumber: (data.page - 1) * data.pageSize + index + 1,
+        }))
+      : [];
+  });
+  protected readonly rowKey = (row: AttendanceRegisterDisplayRow) => row.studentId;
   protected readonly statuses = [...markStatuses, 'Unmarked'] as const;
   protected readonly filters = new FormGroup({
     searchTerm: new FormControl('', { nonNullable: true }),
@@ -105,7 +117,7 @@ export class SessionAttendance {
     this.apply();
   }
 
-  protected sort(key: keyof RegisterStudent): void {
+  protected sort(key: string): void {
     if (this.editorLocked()) return;
     const sortBy = key === 'mark' ? 'status' : key;
     if (sortBy !== 'studentName' && sortBy !== 'matricNumber' && sortBy !== 'status') return;
@@ -118,10 +130,13 @@ export class SessionAttendance {
     return { key: key === 'status' ? 'mark' as const : key, descending };
   });
 
-  protected columns(status: TemplateRef<TableCellContext<RegisterStudent>>): readonly TableColumn<RegisterStudent>[] {
+  protected columns(
+    status: TemplateRef<TableCellContext<AttendanceRegisterDisplayRow>>,
+  ): readonly TableColumn<AttendanceRegisterDisplayRow>[] {
     return [
-      { key: 'matricNumber', label: 'Matric number', sortable: true },
-      { key: 'studentName', label: 'Student', rowHeader: true, sortable: true },
+      { key: 'rowNumber', label: '#' },
+      { key: 'matricNumber', label: 'Student ID', sortable: true },
+      { key: 'studentName', label: 'Name', rowHeader: true, sortable: true },
       { key: 'mark', label: 'Status', template: status, sortable: true },
     ];
   }

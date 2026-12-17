@@ -71,6 +71,7 @@ export interface AttendanceDirectory extends PageMetadata {
 export interface AttendanceOverview {
   scope: { [K in keyof Required<AttendanceScope>]: Required<AttendanceScope>[K] | null };
   totals: {
+    totalSessions: number;
     sessionsWithMarks: number;
     fullyMarkedSessions: number;
     unknownRosterSessions: number;
@@ -103,6 +104,9 @@ export interface AttendanceRegister extends PageMetadata {
     markedCount: number | null;
     unmarkedCount: number | null;
     outsideRosterMarkedCount: number | null;
+    presentCount: number | null;
+    absentCount: number | null;
+    lateCount: number | null;
   };
   students: RegisterStudent[];
 }

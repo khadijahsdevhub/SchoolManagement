@@ -125,12 +125,23 @@ public sealed class AttendanceRegisterRepository(SchoolDbContext context) : IAtt
                     };
 
         var recorded = await marks.CountAsync(ct);
-        AttendanceRegisterTotals totals = new(null, recorded, null, null, null);
+        AttendanceRegisterTotals totals = new(null, recorded, null, null, null, null, null, null);
         if (roster.State != AttendanceRosterState.Unknown)
         {
             var expectedCount = await expected.CountAsync(ct);
-            var marked = await marks.CountAsync(mark => expected.Contains(mark.StudentId), ct);
-            totals = new(expectedCount, recorded, marked, expectedCount - marked, recorded - marked);
+            var statusTotals = await marks.Where(mark => expected.Contains(mark.StudentId))
+                .GroupBy(_ => 1)
+                .Select(group => new
+                {
+                    Marked = group.Count(),
+                    Present = group.Count(mark => mark.Status == "Present"),
+                    Absent = group.Count(mark => mark.Status == "Absent"),
+                    Late = group.Count(mark => mark.Status == "Late")
+                })
+                .SingleOrDefaultAsync(ct);
+            var marked = statusTotals?.Marked ?? 0;
+            totals = new(expectedCount, recorded, marked, expectedCount - marked, recorded - marked,
+                statusTotals?.Present ?? 0, statusTotals?.Absent ?? 0, statusTotals?.Late ?? 0);
         }
 
         if (searchTerm is not null)
